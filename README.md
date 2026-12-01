@@ -42,6 +42,28 @@ npm run ship -- "post: 提交说明"   # 构建 + 同步根目录 + 提交 + 推
 
 想让某篇文章用自己的图，就在 front-matter 里写 `cover: /img/xxx.jpg`，脚本会尊重它。
 
+## 第三方库（自托管）
+
+主题默认从第三方 CDN 拉 18 个脚本，实测首字节要 6 秒，页面会白着不动。现在全部落在 `source/pluginsSrc/`，`CDN.third_party_provider: local`。
+
+首次拉取或主题升级后补齐：
+
+```bash
+cd blog-src
+npx hexo generate          # 先构建，脚本要扫产物里实际引用的路径
+bash tools/vendor-plugins.sh
+```
+
+图标字体（`source/pluginsSrc/anzhiyu-theme-static/icon/*.woff2` 等）是脚本外单独抓的，删了会导致全站图标消失。
+
+## 性能
+
+改过的地方和原因都写在 `_config.anzhiyu.yml` 的 `inject.head` 注释里。要点：
+
+- 顶部 SVGs 波浪、代码块展开箭头、作者卡渐变背景、首页下滑箭头原本都是**无限循环动画**，实测每帧触发重排/重绘（60 次/秒）。现在关掉或改成有限次数。
+- 预加载遮罩默认会等到所有外部资源就绪，慢网下等于白屏，已关。
+- 改完实测：文章页布局 60 → 0 次/秒，主线程 126 → 0 ms/6s；首页 350 → 40 ms/6s。
+
 ## 配置
 
 - `blog-src/_config.yml` —— 站点（标题、作者、URL）

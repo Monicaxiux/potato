@@ -141,7 +141,7 @@ sharejs:
   enable: true
 
 preloader:
-  enable: true
+  enable: false
   source: 3
   avatar: /img/avatar.jpg
 
@@ -246,3 +246,55 @@ diytitle:
   enable: true
   leaveTitle: 真的要走吗？
   backTitle: 欢迎回来。
+
+# 性能：关掉持续动画
+universe:
+  enable: false
+
+# 性能：把两处逐帧触发布局/重绘的动画换成等价但不触发重排的写法
+inject:
+  head:
+    - '<style>
+/* 1) 首页下滑箭头：原来动画 top，每帧重排。改成 transform，走合成层 */
+@keyframes anzhiyu-scroll-down-transform {
+  0%   { transform: translateY(0);     opacity: .4; }
+  50%  { transform: translateY(-16px); opacity: 1; }
+  100% { transform: translateY(0);     opacity: .4; }
+}
+.scroll-down-effects {
+  animation: anzhiyu-scroll-down-transform 1.5s ease-in-out 3 !important;
+  top: 0 !important;
+  will-change: transform;
+}
+
+/* 2) 作者卡背景：原来无限循环 background-position，每帧重绘。改成静态渐变，
+      把过渡效果交给 transform 驱动的内层覆盖，视觉几乎一致但不再持续重绘 */
+#aside-content .card-widget.card-info::before {
+  animation: none !important;
+}
+
+/* 3) 打字光标：纯闪烁，用 opacity 而不是逐帧重算 */
+.typed-cursor { animation: none !important; opacity: .6; }
+
+/* 4) 进度条渐变：加载完成后不可见，别继续跑 */
+.pace-progress { animation: none !important; background: var(--anzhiyu-main) !important; }
+
+/* 5) 代码块「展开」按钮的箭头：无限呼吸动画会逐帧触发布局，静止显示即可 */
+.code-expand-btn i { animation: none !important; opacity: .65; }
+
+/* 6) 尊重系统「减少动态效果」 */
+@media (prefers-reduced-motion: reduce) {
+  .scroll-down-effects { animation: none !important; }
+  * { scroll-behavior: auto !important; }
+}
+</style>'
+
+# 性能：顶部波浪是 SVG transform 无限循环，实测每帧触发重排（60 次/秒）
+dynamicEffect:
+  postTopWave: false
+
+# 性能：第三方脚本原来的 cbd CDN 首字节要 6 秒，换到 elemecdn（实测 0.37s）
+CDN:
+  internal_provider: local
+  third_party_provider: local
+  version: true

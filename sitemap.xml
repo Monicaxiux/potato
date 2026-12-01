@@ -11,7 +11,7 @@
   </url>
   
   <url>
-    <loc>https://monicaxiux.github.io/potato/categories/index.html</loc>
+    <loc>https://monicaxiux.github.io/potato/tags/index.html</loc>
     
     <lastmod>2026-12-01</lastmod>
     
@@ -20,7 +20,7 @@
   </url>
   
   <url>
-    <loc>https://monicaxiux.github.io/potato/tags/index.html</loc>
+    <loc>https://monicaxiux.github.io/potato/categories/index.html</loc>
     
     <lastmod>2026-12-01</lastmod>
     
@@ -74,6 +74,27 @@
 
   
   <url>
+    <loc>https://monicaxiux.github.io/potato/tags/Canvas/</loc>
+    <lastmod>2026-12-01</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.2</priority>
+  </url>
+  
+  <url>
+    <loc>https://monicaxiux.github.io/potato/tags/%E5%8A%A8%E7%94%BB/</loc>
+    <lastmod>2026-12-01</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.2</priority>
+  </url>
+  
+  <url>
+    <loc>https://monicaxiux.github.io/potato/tags/%E6%B5%8B%E8%AF%95/</loc>
+    <lastmod>2026-12-01</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.2</priority>
+  </url>
+  
+  <url>
     <loc>https://monicaxiux.github.io/potato/tags/Hexo/</loc>
     <lastmod>2026-12-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -115,38 +136,17 @@
     <priority>0.2</priority>
   </url>
   
-  <url>
-    <loc>https://monicaxiux.github.io/potato/tags/Canvas/</loc>
-    <lastmod>2026-12-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.2</priority>
-  </url>
-  
-  <url>
-    <loc>https://monicaxiux.github.io/potato/tags/%E5%8A%A8%E7%94%BB/</loc>
-    <lastmod>2026-12-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.2</priority>
-  </url>
-  
-  <url>
-    <loc>https://monicaxiux.github.io/potato/tags/%E6%B5%8B%E8%AF%95/</loc>
-    <lastmod>2026-12-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.2</priority>
-  </url>
-  
 
   
   <url>
-    <loc>https://monicaxiux.github.io/potato/categories/%E6%8A%98%E8%85%BE/</loc>
+    <loc>https://monicaxiux.github.io/potato/categories/%E5%89%8D%E7%AB%AF/</loc>
     <lastmod>2026-12-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.2</priority>
   </url>
   
   <url>
-    <loc>https://monicaxiux.github.io/potato/categories/%E5%89%8D%E7%AB%AF/</loc>
+    <loc>https://monicaxiux.github.io/potato/categories/%E6%8A%98%E8%85%BE/</loc>
     <lastmod>2026-12-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.2</priority>
