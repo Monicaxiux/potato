@@ -1,46 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <search>
   <entry>
-    <title>用 canvas 写一段开场动画，以及怎么给它写自检</title>
-    <url>/potato/2026/11/30/canvas-splash-and-selftest/</url>
-    <content><![CDATA[<p>给界面写了个开场动画：约 5 秒，人形立绘打底，叠二十来层动效，然后自动淡出。</p>
-<p>纯 CSS 做不了的部分主要靠 canvas：花瓣旋转下落、余烬上升发光、星尘在中心脉冲。加上 SVG 的 <code>feTurbulence</code> 做噪点、一层 1px 扫描线缓慢下移，质感就有了。</p>
-<p>但代码写完了有个问题：<strong>怎么验证它是对的？</strong></p>
-<h2 id="动画测试的尴尬"><a href="#动画测试的尴尬" class="headerlink" title="动画测试的尴尬"></a>动画测试的尴尬</h2><p>这类东西的验证天然困难：</p>
-<ul>
-<li>截图对比？每次粒子随机初始位置都不同，没有两帧一样</li>
-<li>手动打开看？5 秒的东西，改一行代码看一次，效率太低</li>
-<li>写 E2E？为了一个开场动画引入 Playwright，还得起个浏览器</li>
-</ul>
-<p>而真正容易出错的地方，恰恰不是「好不好看」，而是「有没有接上」：动画注册到对的槽位了吗？播完会不会忘记卸载、一直占着屏幕？</p>
-<p>这两件事其实不需要浏览器就能测。</p>
-<h2 id="用-vm-跑一次「假渲染」"><a href="#用-vm-跑一次「假渲染」" class="headerlink" title="用 vm 跑一次「假渲染」"></a>用 vm 跑一次「假渲染」</h2><p>思路：把组件源码读进来，在 <code>node:vm</code> 里跑，喂一个假的 React 进去，记录它调了哪些 hook、返回了什么。</p>
-<figure class="highlight js"><table><tr><td class="code"><pre><span class="line"><span class="keyword">const</span> hooks = []</span><br><span class="line"><span class="keyword">let</span> hookIndex = <span class="number">0</span></span><br><span class="line"></span><br><span class="line"><span class="keyword">const</span> react = &#123;</span><br><span class="line">  <span class="attr">createElement</span>: <span class="function">(<span class="params">type, props, ...children</span>) =&gt;</span> (&#123; type, props, children &#125;),</span><br><span class="line">  <span class="title function_">useState</span>(<span class="params">initial</span>) &#123;</span><br><span class="line">    <span class="keyword">const</span> i = hookIndex++</span><br><span class="line">    <span class="keyword">if</span> (!(i <span class="keyword">in</span> hooks)) hooks[i] = <span class="keyword">typeof</span> initial === <span class="string">&#x27;function&#x27;</span> ? <span class="title function_">initial</span>() : initial</span><br><span class="line">    <span class="keyword">return</span> [hooks[i], <span class="function"><span class="params">v</span> =&gt;</span> &#123; hooks[i] = v &#125;]</span><br><span class="line">  &#125;,</span><br><span class="line">  <span class="title function_">useEffect</span>(<span class="params">fn</span>) &#123; effects.<span class="title function_">push</span>(fn) &#125;,</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
-
-<p>然后在沙箱里 require 组件、调用它、检查返回的树：</p>
-<figure class="highlight js"><table><tr><td class="code"><pre><span class="line"><span class="comment">// 1) 动画注册进了 shell.overlay，而不是别的槽位</span></span><br><span class="line">ctx.<span class="property">shell</span>.<span class="property">overlay</span>.<span class="property">push</span> = <span class="function">(<span class="params">node</span>) =&gt;</span> &#123; registered = node &#125;</span><br><span class="line"><span class="comment">// 2) 首帧包含开场遮罩</span></span><br><span class="line">assert.<span class="title function_">ok</span>(<span class="title function_">findByClass</span>(tree, <span class="string">&#x27;splash-root&#x27;</span>))</span><br><span class="line"><span class="comment">// 3) 播完之后返回 null（自卸载）</span></span><br><span class="line">assert.<span class="title function_">equal</span>(<span class="title function_">render</span>(), <span class="literal">null</span>)</span><br></pre></td></tr></table></figure>
-
-<p>不需要 React 真跑，不需要 DOM，不需要构建步骤。<code>node selftest.mjs</code> 一秒内跑完。</p>
-<h2 id="值得吗"><a href="#值得吗" class="headerlink" title="值得吗"></a>值得吗</h2><p>值得。因为这个自检抓住的正是「改了一行之后动画不显示了但页面看起来正常」这类问题——它们不会报错，只会安静地什么都不发生，靠肉眼发现要等到某天突然想起来「咦，开场呢」。</p>
-<p>而且成本极低：一个文件，一百多行，零依赖，<code>assert</code> 来自标准库。跟引入一整套浏览器测试比起来，这是性价比最高的那一档验证。</p>
-<h2 id="一点原则"><a href="#一点原则" class="headerlink" title="一点原则"></a>一点原则</h2><p>写这类检查的经验是：<strong>别测「看起来对不对」，测「契约有没有被遵守」</strong>。</p>
-<ul>
-<li>注册到了正确的槽位 ✔</li>
-<li>首帧有内容 ✔</li>
-<li>结束后自卸载 ✔</li>
-</ul>
-<p>至于粒子好不好看、颜色配不配，那是人眼的事，也是唯一必须由人来判断的部分。剩下的，交给一次 <code>assert</code>。</p>
-]]></content>
-      <categories>
-        <category>前端</category>
-      </categories>
-      <tags>
-        <tag>Canvas</tag>
-        <tag>动画</tag>
-        <tag>测试</tag>
-      </tags>
-  </entry>
-  <entry>
     <title>重搭博客：Hexo 8 + anzhiyu 的三个坑</title>
     <url>/potato/2026/11/20/hexo-8-anzhiyu-notes/</url>
     <content><![CDATA[<p>这个博客原先只剩一堆生成好的 HTML，改个标题都得在一万行压缩过的 index.html 里翻。索性推倒重来，用 Hexo 8 加 anzhiyu 主题重建。过程里踩了三个坑，都值得写下来。</p>
@@ -81,47 +41,6 @@
         <tag>Hexo</tag>
         <tag>博客</tag>
         <tag>前端</tag>
-      </tags>
-  </entry>
-  <entry>
-    <title>只剩构建产物的博客，怎么救回来</title>
-    <url>/potato/2026/11/24/rescue-a-blog-without-source/</url>
-    <content><![CDATA[<p>克隆下自己的博客仓库，打开一看：<code>index.html</code>、<code>archives/</code>、<code>css/</code>、<code>js/</code>，还有一篇 <code>hello-world</code>。就这些。</p>
-<p>源码去哪了？不知道。可能是某次换电脑，也可能只是从来没提交过。总之现在手上只有 Hexo 的<strong>输出</strong>，没有<strong>输入</strong>。</p>
-<h2 id="直接改产物不行"><a href="#直接改产物不行" class="headerlink" title="直接改产物不行"></a>直接改产物不行</h2><p>一开始想得很简单：既然只有 HTML，那就直接改 HTML。</p>
-<p>打开 <code>index.html</code>——36 KB，一行。压缩过的。里面能找到 <code>&lt;title&gt;Hexo&lt;/title&gt;</code>、<code>&lt;meta name=&quot;author&quot; content=&quot;John Doe&quot;&gt;</code>，这些改掉倒是不难。</p>
-<p>难的是往后：</p>
-<ul>
-<li>加一篇新文章，得手写 <code>2026/11/24/slug/index.html</code>，把标题、日期、上下篇链接、sitemap、atom.xml、首页卡片、归档页挨个改一遍</li>
-<li>改一次标题，要改 <code>index.html</code>、<code>archives/</code>、每篇文章页、<code>atom.xml</code>、<code>sitemap.xml</code></li>
-<li>主题升级？没有的事</li>
-</ul>
-<p>这不是维护，这是给静态文件当人肉模板引擎。而且每改一次都在赌自己没漏掉某个文件。</p>
-<h2 id="产物里其实有线索"><a href="#产物里其实有线索" class="headerlink" title="产物里其实有线索"></a>产物里其实有线索</h2><p>好在构建产物把配置泄露得相当彻底。<code>index.html</code> 里嵌着一大段 <code>GLOBAL_CONFIG</code>：</p>
-<figure class="highlight js"><table><tr><td class="code"><pre><span class="line"><span class="keyword">const</span> <span class="variable constant_">GLOBAL_CONFIG</span> = &#123;</span><br><span class="line">  <span class="attr">root</span>: <span class="string">&#x27;/potato/&#x27;</span>,</span><br><span class="line">  <span class="attr">highlight</span>: &#123; <span class="attr">plugin</span>: <span class="string">&#x27;highlight.js&#x27;</span>, ... &#125;,</span><br><span class="line">  <span class="attr">copy</span>: &#123; <span class="attr">success</span>: <span class="string">&#x27;Copy successfully&#x27;</span>, ... &#125;,</span><br><span class="line">  ...</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
-
-<p>再看 <code>&lt;meta name=&quot;generator&quot; content=&quot;Hexo 7.3.0&quot;&gt;</code>，主题名在 CSS 类名和文件名里（<code>anzhiyu</code>），甚至能看出旧配置打开了哪些开关——导航、底部徽章、打赏全都是开了的状态。</p>
-<p>这些信息够我反推出 <code>_config.yml</code> 和主题配置该长什么样，然后把站点重建出来。</p>
-<h2 id="重建，然后让产物可以被覆盖"><a href="#重建，然后让产物可以被覆盖" class="headerlink" title="重建，然后让产物可以被覆盖"></a>重建，然后让产物可以被覆盖</h2><p>重建之后有个布局问题：GitHub Pages 从仓库根目录发布，而 Hexo 的输出在 <code>public/</code>。</p>
-<p>两种做法：</p>
-<ol>
-<li>把 <code>public/</code> 的内容构建到仓库根目录（源和产物混在一起）</li>
-<li>源码放子目录，构建完再同步到根目录</li>
-</ol>
-<p>选了第二种。源码进 <code>blog-src/</code>，构建输出在 <code>blog-src/public/</code>，再用一个脚本同步到仓库根：</p>
-<figure class="highlight bash"><table><tr><td class="code"><pre><span class="line">rsync -a --delete \</span><br><span class="line">  --exclude .git --exclude blog-src \</span><br><span class="line">  blog-src/public/ ./</span><br></pre></td></tr></table></figure>
-
-<p><code>--delete</code> 有必要，否则删掉的文章会一直留在仓库里。<code>--exclude .git</code> 更是必须的——不然连版本库一起删了。（写这行的时候手心出汗。）</p>
-<p>仓库设置一个字没改，Pages 继续服务根目录的 <code>index.html</code>，只是现在有了真正的源。</p>
-<h2 id="一点想法"><a href="#一点想法" class="headerlink" title="一点想法"></a>一点想法</h2><p>博客这种东西，产物随时可以重新生成，源码丢了才是真丢。所以从今天起 <code>blog-src/</code> 跟产物一起提交，<code>node_modules/</code> 和 <code>public/</code> 进 <code>.gitignore</code>。换台电脑 <code>npm install &amp;&amp; npm run build</code> 就能起来。</p>
-<p>顺便把 <code>404.html</code> 也补上了——之前那个是 0 字节的空文件，访问不存在的页面返回 404 但什么都没有，白屏。</p>
-]]></content>
-      <categories>
-        <category>折腾</category>
-      </categories>
-      <tags>
-        <tag>Hexo</tag>
-        <tag>博客</tag>
       </tags>
   </entry>
   <entry>
@@ -175,6 +94,87 @@
         <tag>MCP</tag>
         <tag>Node.js</tag>
         <tag>AI</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>用 canvas 写一段开场动画，以及怎么给它写自检</title>
+    <url>/potato/2026/11/30/canvas-splash-and-selftest/</url>
+    <content><![CDATA[<p>给界面写了个开场动画：约 5 秒，人形立绘打底，叠二十来层动效，然后自动淡出。</p>
+<p>纯 CSS 做不了的部分主要靠 canvas：花瓣旋转下落、余烬上升发光、星尘在中心脉冲。加上 SVG 的 <code>feTurbulence</code> 做噪点、一层 1px 扫描线缓慢下移，质感就有了。</p>
+<p>但代码写完了有个问题：<strong>怎么验证它是对的？</strong></p>
+<h2 id="动画测试的尴尬"><a href="#动画测试的尴尬" class="headerlink" title="动画测试的尴尬"></a>动画测试的尴尬</h2><p>这类东西的验证天然困难：</p>
+<ul>
+<li>截图对比？每次粒子随机初始位置都不同，没有两帧一样</li>
+<li>手动打开看？5 秒的东西，改一行代码看一次，效率太低</li>
+<li>写 E2E？为了一个开场动画引入 Playwright，还得起个浏览器</li>
+</ul>
+<p>而真正容易出错的地方，恰恰不是「好不好看」，而是「有没有接上」：动画注册到对的槽位了吗？播完会不会忘记卸载、一直占着屏幕？</p>
+<p>这两件事其实不需要浏览器就能测。</p>
+<h2 id="用-vm-跑一次「假渲染」"><a href="#用-vm-跑一次「假渲染」" class="headerlink" title="用 vm 跑一次「假渲染」"></a>用 vm 跑一次「假渲染」</h2><p>思路：把组件源码读进来，在 <code>node:vm</code> 里跑，喂一个假的 React 进去，记录它调了哪些 hook、返回了什么。</p>
+<figure class="highlight js"><table><tr><td class="code"><pre><span class="line"><span class="keyword">const</span> hooks = []</span><br><span class="line"><span class="keyword">let</span> hookIndex = <span class="number">0</span></span><br><span class="line"></span><br><span class="line"><span class="keyword">const</span> react = &#123;</span><br><span class="line">  <span class="attr">createElement</span>: <span class="function">(<span class="params">type, props, ...children</span>) =&gt;</span> (&#123; type, props, children &#125;),</span><br><span class="line">  <span class="title function_">useState</span>(<span class="params">initial</span>) &#123;</span><br><span class="line">    <span class="keyword">const</span> i = hookIndex++</span><br><span class="line">    <span class="keyword">if</span> (!(i <span class="keyword">in</span> hooks)) hooks[i] = <span class="keyword">typeof</span> initial === <span class="string">&#x27;function&#x27;</span> ? <span class="title function_">initial</span>() : initial</span><br><span class="line">    <span class="keyword">return</span> [hooks[i], <span class="function"><span class="params">v</span> =&gt;</span> &#123; hooks[i] = v &#125;]</span><br><span class="line">  &#125;,</span><br><span class="line">  <span class="title function_">useEffect</span>(<span class="params">fn</span>) &#123; effects.<span class="title function_">push</span>(fn) &#125;,</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>然后在沙箱里 require 组件、调用它、检查返回的树：</p>
+<figure class="highlight js"><table><tr><td class="code"><pre><span class="line"><span class="comment">// 1) 动画注册进了 shell.overlay，而不是别的槽位</span></span><br><span class="line">ctx.<span class="property">shell</span>.<span class="property">overlay</span>.<span class="property">push</span> = <span class="function">(<span class="params">node</span>) =&gt;</span> &#123; registered = node &#125;</span><br><span class="line"><span class="comment">// 2) 首帧包含开场遮罩</span></span><br><span class="line">assert.<span class="title function_">ok</span>(<span class="title function_">findByClass</span>(tree, <span class="string">&#x27;splash-root&#x27;</span>))</span><br><span class="line"><span class="comment">// 3) 播完之后返回 null（自卸载）</span></span><br><span class="line">assert.<span class="title function_">equal</span>(<span class="title function_">render</span>(), <span class="literal">null</span>)</span><br></pre></td></tr></table></figure>
+
+<p>不需要 React 真跑，不需要 DOM，不需要构建步骤。<code>node selftest.mjs</code> 一秒内跑完。</p>
+<h2 id="值得吗"><a href="#值得吗" class="headerlink" title="值得吗"></a>值得吗</h2><p>值得。因为这个自检抓住的正是「改了一行之后动画不显示了但页面看起来正常」这类问题——它们不会报错，只会安静地什么都不发生，靠肉眼发现要等到某天突然想起来「咦，开场呢」。</p>
+<p>而且成本极低：一个文件，一百多行，零依赖，<code>assert</code> 来自标准库。跟引入一整套浏览器测试比起来，这是性价比最高的那一档验证。</p>
+<h2 id="一点原则"><a href="#一点原则" class="headerlink" title="一点原则"></a>一点原则</h2><p>写这类检查的经验是：<strong>别测「看起来对不对」，测「契约有没有被遵守」</strong>。</p>
+<ul>
+<li>注册到了正确的槽位 ✔</li>
+<li>首帧有内容 ✔</li>
+<li>结束后自卸载 ✔</li>
+</ul>
+<p>至于粒子好不好看、颜色配不配，那是人眼的事，也是唯一必须由人来判断的部分。剩下的，交给一次 <code>assert</code>。</p>
+]]></content>
+      <categories>
+        <category>前端</category>
+      </categories>
+      <tags>
+        <tag>Canvas</tag>
+        <tag>动画</tag>
+        <tag>测试</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>只剩构建产物的博客，怎么救回来</title>
+    <url>/potato/2026/11/24/rescue-a-blog-without-source/</url>
+    <content><![CDATA[<p>克隆下自己的博客仓库，打开一看：<code>index.html</code>、<code>archives/</code>、<code>css/</code>、<code>js/</code>，还有一篇 <code>hello-world</code>。就这些。</p>
+<p>源码去哪了？不知道。可能是某次换电脑，也可能只是从来没提交过。总之现在手上只有 Hexo 的<strong>输出</strong>，没有<strong>输入</strong>。</p>
+<h2 id="直接改产物不行"><a href="#直接改产物不行" class="headerlink" title="直接改产物不行"></a>直接改产物不行</h2><p>一开始想得很简单：既然只有 HTML，那就直接改 HTML。</p>
+<p>打开 <code>index.html</code>——36 KB，一行。压缩过的。里面能找到 <code>&lt;title&gt;Hexo&lt;/title&gt;</code>、<code>&lt;meta name=&quot;author&quot; content=&quot;John Doe&quot;&gt;</code>，这些改掉倒是不难。</p>
+<p>难的是往后：</p>
+<ul>
+<li>加一篇新文章，得手写 <code>2026/11/24/slug/index.html</code>，把标题、日期、上下篇链接、sitemap、atom.xml、首页卡片、归档页挨个改一遍</li>
+<li>改一次标题，要改 <code>index.html</code>、<code>archives/</code>、每篇文章页、<code>atom.xml</code>、<code>sitemap.xml</code></li>
+<li>主题升级？没有的事</li>
+</ul>
+<p>这不是维护，这是给静态文件当人肉模板引擎。而且每改一次都在赌自己没漏掉某个文件。</p>
+<h2 id="产物里其实有线索"><a href="#产物里其实有线索" class="headerlink" title="产物里其实有线索"></a>产物里其实有线索</h2><p>好在构建产物把配置泄露得相当彻底。<code>index.html</code> 里嵌着一大段 <code>GLOBAL_CONFIG</code>：</p>
+<figure class="highlight js"><table><tr><td class="code"><pre><span class="line"><span class="keyword">const</span> <span class="variable constant_">GLOBAL_CONFIG</span> = &#123;</span><br><span class="line">  <span class="attr">root</span>: <span class="string">&#x27;/potato/&#x27;</span>,</span><br><span class="line">  <span class="attr">highlight</span>: &#123; <span class="attr">plugin</span>: <span class="string">&#x27;highlight.js&#x27;</span>, ... &#125;,</span><br><span class="line">  <span class="attr">copy</span>: &#123; <span class="attr">success</span>: <span class="string">&#x27;Copy successfully&#x27;</span>, ... &#125;,</span><br><span class="line">  ...</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>再看 <code>&lt;meta name=&quot;generator&quot; content=&quot;Hexo 7.3.0&quot;&gt;</code>，主题名在 CSS 类名和文件名里（<code>anzhiyu</code>），甚至能看出旧配置打开了哪些开关——导航、底部徽章、打赏全都是开了的状态。</p>
+<p>这些信息够我反推出 <code>_config.yml</code> 和主题配置该长什么样，然后把站点重建出来。</p>
+<h2 id="重建，然后让产物可以被覆盖"><a href="#重建，然后让产物可以被覆盖" class="headerlink" title="重建，然后让产物可以被覆盖"></a>重建，然后让产物可以被覆盖</h2><p>重建之后有个布局问题：GitHub Pages 从仓库根目录发布，而 Hexo 的输出在 <code>public/</code>。</p>
+<p>两种做法：</p>
+<ol>
+<li>把 <code>public/</code> 的内容构建到仓库根目录（源和产物混在一起）</li>
+<li>源码放子目录，构建完再同步到根目录</li>
+</ol>
+<p>选了第二种。源码进 <code>blog-src/</code>，构建输出在 <code>blog-src/public/</code>，再用一个脚本同步到仓库根：</p>
+<figure class="highlight bash"><table><tr><td class="code"><pre><span class="line">rsync -a --delete \</span><br><span class="line">  --exclude .git --exclude blog-src \</span><br><span class="line">  blog-src/public/ ./</span><br></pre></td></tr></table></figure>
+
+<p><code>--delete</code> 有必要，否则删掉的文章会一直留在仓库里。<code>--exclude .git</code> 更是必须的——不然连版本库一起删了。（写这行的时候手心出汗。）</p>
+<p>仓库设置一个字没改，Pages 继续服务根目录的 <code>index.html</code>，只是现在有了真正的源。</p>
+<h2 id="一点想法"><a href="#一点想法" class="headerlink" title="一点想法"></a>一点想法</h2><p>博客这种东西，产物随时可以重新生成，源码丢了才是真丢。所以从今天起 <code>blog-src/</code> 跟产物一起提交，<code>node_modules/</code> 和 <code>public/</code> 进 <code>.gitignore</code>。换台电脑 <code>npm install &amp;&amp; npm run build</code> 就能起来。</p>
+<p>顺便把 <code>404.html</code> 也补上了——之前那个是 0 字节的空文件，访问不存在的页面返回 404 但什么都没有，白屏。</p>
+]]></content>
+      <categories>
+        <category>折腾</category>
+      </categories>
+      <tags>
+        <tag>Hexo</tag>
+        <tag>博客</tag>
       </tags>
   </entry>
 </search>
