@@ -1,0 +1,248 @@
+menu:
+  文章:
+    归档: /archives/ || anzhiyu-icon-box-archive
+    分类: /categories/ || anzhiyu-icon-shapes
+    标签: /tags/ || anzhiyu-icon-tags
+  关于:
+    关于本人: /about/ || anzhiyu-icon-paper-plane
+
+nav:
+  enable: false
+  travelling: false
+  clock: false
+  menu:
+    - title: 站内
+      item:
+        - name: 归档
+          link: /archives/
+          icon: /img/32.png
+        - name: 标签
+          link: /tags/
+          icon: /img/32.png
+
+sidebar:
+  site_data:
+    archive: true
+    tag: true
+    category: true
+  menus_items: true
+  tags_cloud: true
+  display_mode: true
+  nav_menu_project: false
+
+home_top:
+  enable: true
+  timemode: updated
+  title: 生活明朗
+  subTitle: 万物可爱。
+  siteText: 早川秋的小站
+  category:
+    - name: 折腾
+      path: /categories/折腾/
+      shadow: var(--anzhiyu-shadow-blue)
+      class: blue
+      icon: anzhiyu-icon-fire
+    - name: 前端
+      path: /categories/前端/
+      shadow: var(--anzhiyu-shadow-green)
+      class: green
+      icon: anzhiyu-icon-dove
+  default_descr: 这篇文章还没写简介。
+  swiper:
+    enable: false
+  banner:
+    tips: 随手记
+    title: 最近在折腾什么
+    image: /img/manifest-icon-512.maskable.png
+    link: /archives/
+
+social:
+  Github: https://github.com/Monicaxiux || anzhiyu-icon-github
+
+favicon: /favicon.ico
+
+avatar:
+  img: /img/manifest-icon-192.maskable.png
+  effect: false
+
+disable_top_img: false
+index_img: /img/manifest-icon-512.maskable.png
+default_top_img: false
+
+cover:
+  index_enable: true
+  aside_enable: true
+  archives_enable: true
+  position: left
+  default_cover:
+    - /img/default_cover.jpg
+
+error_img:
+  flink: /img/friend_404.gif
+  post_page: /img/404.jpg
+
+error_404:
+  enable: true
+  subtitle: 页面走丢了，回首页看看
+  background: /img/404.jpg
+
+post_meta:
+  page:
+    date_type: updated
+    date_format: simple
+    categories: true
+    tags: true
+    label: false
+  post:
+    date_type: both
+    date_format: date
+    categories: true
+    tags: true
+    label: true
+    unread: false
+
+index_post_content:
+  method: 3
+  length: 400
+
+post_copyright:
+  enable: true
+  decode: false
+  author_href: https://github.com/Monicaxiux
+  location:
+  license: CC BY-NC-SA 4.0
+  license_url: https://creativecommons.org/licenses/by-nc-sa/4.0/
+  avatarSinks: false
+  copyright_author_img_back:
+  copyright_author_img_front:
+  copyright_author_link: /
+
+# deepMerge 会忽略空数组，要清空只能用 null 覆盖
+reward:
+  enable: false
+  QR_code: [] # 见 scripts/clear-reward-qr.js：deepMerge 忽略空数组，需脚本兜底
+
+related_post:
+  enable: true
+  limit: 6
+  date_type: created
+
+post_pagination: 2
+
+noticeOutdate:
+  enable: true
+  style: flat
+  limit_day: 365
+  position: top
+  message_prev: 本文距今已有
+  message_next: 天，内容可能已经过时。
+
+sharejs:
+  enable: true
+
+preloader:
+  enable: true
+  source: 3
+  avatar: /img/manifest-icon-192.maskable.png
+
+subtitle:
+  enable: true
+  effect: true
+  startDelay: 300
+  typeSpeed: 120
+  backSpeed: 60
+  loop: true
+  source: false
+  sub:
+    - 记下踩过的坑，也记下想明白的事。
+    - 前端 / 工具链 / 一些没想通的问题。
+
+nav_music:
+  enable: false
+  console_widescreen_music: false
+
+aside:
+  enable: true
+  hide: false
+  button: true
+  mobile: true
+  position: right
+  card_author:
+    enable: true
+    description:
+    name_link: /about/
+  card_announcement:
+    enable: false
+  card_weixin:
+    enable: false
+  card_recent_post:
+    enable: true
+    limit: 5
+    sort: date
+  card_categories:
+    enable: true
+    limit: 8
+    expand: none
+  card_tags:
+    enable: true
+    limit: 40
+    color: false
+  card_archives:
+    enable: true
+    type: monthly
+    format: MMMM YYYY
+    order: -1
+    limit: 8
+  card_webinfo:
+    enable: true
+    post_count: true
+    last_push_date: false
+
+peoplecanvas:
+  enable: false
+
+runtimeshow:
+  enable: false
+
+footer:
+  owner:
+    enable: true
+    since: 2025
+  custom_text: 本页由我亲手折腾，慢慢修补中。
+  runtime:
+    enable: false
+  bdageitem:
+    enable: false
+  socialBar:
+    enable: false
+  list:
+    enable: false
+  footerBar:
+    enable: true
+    authorLink: https://github.com/Monicaxiux
+    cc:
+      enable: false
+      link: /copyright
+    linkList:
+      - link: /atom.xml
+        text: RSS
+      - link: https://github.com/Monicaxiux
+        text: GitHub
+    subTitle:
+      enable: false
+
+local_search:
+  enable: true
+  preload: true
+
+comments:
+  use:
+  text: false
+
+console:
+  enable: false
+
+diytitle:
+  enable: true
+  leaveTitle: 真的要走吗？
+  backTitle: 欢迎回来。
