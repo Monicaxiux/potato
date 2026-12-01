@@ -8,7 +8,6 @@ tags:
   - Hexo
   - 博客
 description: 仓库里只有 public 产物、源码早已不见时，改 HTML 是治标，重建源站才是治本。
-cover: /img/default_cover.jpg
 ---
 
 克隆下自己的博客仓库，打开一看：`index.html`、`archives/`、`css/`、`js/`，还有一篇 `hello-world`。就这些。

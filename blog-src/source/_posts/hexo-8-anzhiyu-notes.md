@@ -9,7 +9,6 @@ tags:
   - 博客
   - 前端
 description: 把只有构建产物的博客重建成可维护的源站，顺便记下 hexo-cli 不吭声、子路径部署和主题外链三件事。
-cover: /img/default_cover.jpg
 ---
 
 这个博客原先只剩一堆生成好的 HTML，改个标题都得在一万行压缩过的 index.html 里翻。索性推倒重来，用 Hexo 8 加 anzhiyu 主题重建。过程里踩了三个坑，都值得写下来。

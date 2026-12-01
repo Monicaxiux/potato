@@ -9,7 +9,6 @@ tags:
   - Node.js
   - AI
 description: 把音乐 App 的歌单能力包成 MCP 工具后，才明白工具描述本身就是 prompt，以及为什么按 id 操作比按名字靠谱。
-cover: /img/default_cover.jpg
 ---
 
 MCP（Model Context Protocol）说白了就是给 AI 装工具的协议：server 暴露一组工具，client 把描述塞进上下文，模型自己决定什么时候调、传什么参数。

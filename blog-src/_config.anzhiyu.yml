@@ -62,7 +62,7 @@ social:
 favicon: /favicon.ico
 
 avatar:
-  img: /img/manifest-icon-192.maskable.png
+  img: /img/avatar.jpg
   effect: false
 
 disable_top_img: false
@@ -143,7 +143,7 @@ sharejs:
 preloader:
   enable: true
   source: 3
-  avatar: /img/manifest-icon-192.maskable.png
+  avatar: /img/avatar.jpg
 
 subtitle:
   enable: true
