@@ -1,5 +1,6 @@
 menu:
   文章:
+    AI 实践: /categories/AI-实践/ || anzhiyu-icon-bolt
     归档: /archives/ || anzhiyu-icon-box-archive
     分类: /categories/ || anzhiyu-icon-shapes
     标签: /tags/ || anzhiyu-icon-tags
@@ -31,30 +32,7 @@ sidebar:
   nav_menu_project: false
 
 home_top:
-  enable: true
-  timemode: updated
-  title: 生活明朗
-  subTitle: 万物可爱。
-  siteText: 破忒头的小站
-  category:
-    - name: 折腾
-      path: /categories/折腾/
-      shadow: var(--anzhiyu-shadow-blue)
-      class: blue
-      icon: anzhiyu-icon-fire
-    - name: 前端
-      path: /categories/前端/
-      shadow: var(--anzhiyu-shadow-green)
-      class: green
-      icon: anzhiyu-icon-dove
-  default_descr: 这篇文章还没写简介。
-  swiper:
-    enable: false
-  banner:
-    tips: 随手记
-    title: 最近在折腾什么
-    image: /img/manifest-icon-512.maskable.png
-    link: /archives/
+  enable: false
 
 social:
   Github: https://github.com/Monicaxiux || anzhiyu-icon-github
@@ -88,13 +66,13 @@ error_404:
 
 post_meta:
   page:
-    date_type: updated
-    date_format: simple
+    date_type: created
+    date_format: date
     categories: true
     tags: true
     label: false
   post:
-    date_type: both
+    date_type: created
     date_format: date
     categories: true
     tags: true
@@ -102,8 +80,10 @@ post_meta:
     unread: false
 
 index_post_content:
-  method: 3
-  length: 400
+  method: 2
+  length: 95
+
+article_double_row: false
 
 post_copyright:
   enable: true
@@ -147,15 +127,12 @@ preloader:
 
 subtitle:
   enable: true
-  effect: true
-  startDelay: 300
-  typeSpeed: 120
-  backSpeed: 60
-  loop: true
+  effect: false
+  loop: false
   source: false
   sub:
     - 记下踩过的坑，也记下想明白的事。
-    - 前端 / 工具链 / 一些没想通的问题。
+  # 首页使用上面这一句静态副标题，不循环打字。
 
 nav_music:
   enable: false
@@ -233,7 +210,7 @@ footer:
 
 local_search:
   enable: true
-  preload: true
+  preload: false
 
 comments:
   use:
@@ -243,51 +220,13 @@ console:
   enable: false
 
 diytitle:
-  enable: true
-  leaveTitle: 真的要走吗？
-  backTitle: 欢迎回来。
+  enable: false
 
 # 性能：关掉持续动画
 universe:
   enable: false
 
-# 性能：把两处逐帧触发布局/重绘的动画换成等价但不触发重排的写法
-inject:
-  head:
-    - '<style>
-/* 1) 首页下滑箭头：原来动画 top，每帧重排。改成 transform，走合成层 */
-@keyframes anzhiyu-scroll-down-transform {
-  0%   { transform: translateY(0);     opacity: .4; }
-  50%  { transform: translateY(-16px); opacity: 1; }
-  100% { transform: translateY(0);     opacity: .4; }
-}
-.scroll-down-effects {
-  animation: anzhiyu-scroll-down-transform 1.5s ease-in-out 3 !important;
-  top: 0 !important;
-  will-change: transform;
-}
-
-/* 2) 作者卡背景：原来无限循环 background-position，每帧重绘。改成静态渐变，
-      把过渡效果交给 transform 驱动的内层覆盖，视觉几乎一致但不再持续重绘 */
-#aside-content .card-widget.card-info::before {
-  animation: none !important;
-}
-
-/* 3) 打字光标：纯闪烁，用 opacity 而不是逐帧重算 */
-.typed-cursor { animation: none !important; opacity: .6; }
-
-/* 4) 进度条渐变：加载完成后不可见，别继续跑 */
-.pace-progress { animation: none !important; background: var(--anzhiyu-main) !important; }
-
-/* 5) 代码块「展开」按钮的箭头：无限呼吸动画会逐帧触发布局，静止显示即可 */
-.code-expand-btn i { animation: none !important; opacity: .65; }
-
-/* 6) 尊重系统「减少动态效果」 */
-@media (prefers-reduced-motion: reduce) {
-  .scroll-down-effects { animation: none !important; }
-  * { scroll-behavior: auto !important; }
-}
-</style>'
+# 阅读样式与性能覆盖由 scripts/reading-experience.js 加载 source/css/reading.css。
 
 # 性能：顶部波浪是 SVG transform 无限循环，实测每帧触发重排（60 次/秒）
 dynamicEffect:
@@ -298,3 +237,5 @@ CDN:
   internal_provider: local
   third_party_provider: local
   version: true
+  option:
+    local_search: /js/site-search.js

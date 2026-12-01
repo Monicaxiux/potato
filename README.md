@@ -38,9 +38,9 @@ npm run ship -- "post: 提交说明"   # 构建 + 同步根目录 + 提交 + 推
 
 ## 封面
 
-不用手写 `cover`。`scripts/hashed-covers.js` 按「标题 + 日期」哈希为每篇文章生成一张唯一的渐变 SVG，落在 `public/img/covers/`，同一篇文章每次生成的颜色都一样。
+不用手写 `cover`。`blog-src/scripts/hashed-covers.js` 为每篇文章生成一张代码编辑器 SVG，输出到 `public/img/covers/`。已有文章的代码片段按 slug 存在脚本的 `snippets` 中，新文章未配置片段时，用 slug 生成一段默认代码。
 
-想让某篇文章用自己的图，就在 front-matter 里写 `cover: /img/xxx.jpg`，脚本会尊重它。
+需要手动封面时，在 front-matter 写 `cover: /img/xxx.jpg`；不需要封面时写 `cover: false`。
 
 ## 第三方库（自托管）
 
@@ -58,11 +58,11 @@ bash tools/vendor-plugins.sh
 
 ## 性能
 
-改过的地方和原因都写在 `_config.anzhiyu.yml` 的 `inject.head` 注释里。要点：
+阅读样式及动画覆盖位于 `blog-src/source/css/reading.css`，由 `blog-src/scripts/reading-experience.js` 按站点根路径加载。该脚本也修复分类导航的子路径，并把真实标签链接传给搜索。
 
-- 顶部 SVGs 波浪、代码块展开箭头、作者卡渐变背景、首页下滑箭头原本都是**无限循环动画**，实测每帧触发重排/重绘（60 次/秒）。现在关掉或改成有限次数。
-- 预加载遮罩默认会等到所有外部资源就绪，慢网下等于白屏，已关。
-- 改完实测：文章页布局 60 → 0 次/秒，主线程 126 → 0 ms/6s；首页 350 → 40 ms/6s。
+- 首页用静态简介代替全屏封面，首屏标题和前两张卡片在半秒内轻微入场；内容不等待图片，也不启用预加载遮罩。
+- `blog-src/source/js/site-search.js` 首次打开搜索才读取 `search.xml`，支持 `Ctrl/⌘ + K`、`Esc`、`↓` 和 `Enter`。
+- 站内切页超过 120 ms 才显示顶栏反馈，完成后收起。系统开启「减少动态效果」时，跳过首屏入场和进度条动画。
 
 ## 配置
 
