@@ -84,6 +84,47 @@
       </tags>
   </entry>
   <entry>
+    <title>只剩构建产物的博客，怎么救回来</title>
+    <url>/potato/2026/11/24/rescue-a-blog-without-source/</url>
+    <content><![CDATA[<p>克隆下自己的博客仓库，打开一看：<code>index.html</code>、<code>archives/</code>、<code>css/</code>、<code>js/</code>，还有一篇 <code>hello-world</code>。就这些。</p>
+<p>源码去哪了？不知道。可能是某次换电脑，也可能只是从来没提交过。总之现在手上只有 Hexo 的<strong>输出</strong>，没有<strong>输入</strong>。</p>
+<h2 id="直接改产物不行"><a href="#直接改产物不行" class="headerlink" title="直接改产物不行"></a>直接改产物不行</h2><p>一开始想得很简单：既然只有 HTML，那就直接改 HTML。</p>
+<p>打开 <code>index.html</code>——36 KB，一行。压缩过的。里面能找到 <code>&lt;title&gt;Hexo&lt;/title&gt;</code>、<code>&lt;meta name=&quot;author&quot; content=&quot;John Doe&quot;&gt;</code>，这些改掉倒是不难。</p>
+<p>难的是往后：</p>
+<ul>
+<li>加一篇新文章，得手写 <code>2026/11/24/slug/index.html</code>，把标题、日期、上下篇链接、sitemap、atom.xml、首页卡片、归档页挨个改一遍</li>
+<li>改一次标题，要改 <code>index.html</code>、<code>archives/</code>、每篇文章页、<code>atom.xml</code>、<code>sitemap.xml</code></li>
+<li>主题升级？没有的事</li>
+</ul>
+<p>这不是维护，这是给静态文件当人肉模板引擎。而且每改一次都在赌自己没漏掉某个文件。</p>
+<h2 id="产物里其实有线索"><a href="#产物里其实有线索" class="headerlink" title="产物里其实有线索"></a>产物里其实有线索</h2><p>好在构建产物把配置泄露得相当彻底。<code>index.html</code> 里嵌着一大段 <code>GLOBAL_CONFIG</code>：</p>
+<figure class="highlight js"><table><tr><td class="code"><pre><span class="line"><span class="keyword">const</span> <span class="variable constant_">GLOBAL_CONFIG</span> = &#123;</span><br><span class="line">  <span class="attr">root</span>: <span class="string">&#x27;/potato/&#x27;</span>,</span><br><span class="line">  <span class="attr">highlight</span>: &#123; <span class="attr">plugin</span>: <span class="string">&#x27;highlight.js&#x27;</span>, ... &#125;,</span><br><span class="line">  <span class="attr">copy</span>: &#123; <span class="attr">success</span>: <span class="string">&#x27;Copy successfully&#x27;</span>, ... &#125;,</span><br><span class="line">  ...</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>再看 <code>&lt;meta name=&quot;generator&quot; content=&quot;Hexo 7.3.0&quot;&gt;</code>，主题名在 CSS 类名和文件名里（<code>anzhiyu</code>），甚至能看出旧配置打开了哪些开关——导航、底部徽章、打赏全都是开了的状态。</p>
+<p>这些信息够我反推出 <code>_config.yml</code> 和主题配置该长什么样，然后把站点重建出来。</p>
+<h2 id="重建，然后让产物可以被覆盖"><a href="#重建，然后让产物可以被覆盖" class="headerlink" title="重建，然后让产物可以被覆盖"></a>重建，然后让产物可以被覆盖</h2><p>重建之后有个布局问题：GitHub Pages 从仓库根目录发布，而 Hexo 的输出在 <code>public/</code>。</p>
+<p>两种做法：</p>
+<ol>
+<li>把 <code>public/</code> 的内容构建到仓库根目录（源和产物混在一起）</li>
+<li>源码放子目录，构建完再同步到根目录</li>
+</ol>
+<p>选了第二种。源码进 <code>blog-src/</code>，构建输出在 <code>blog-src/public/</code>，再用一个脚本同步到仓库根：</p>
+<figure class="highlight bash"><table><tr><td class="code"><pre><span class="line">rsync -a --delete \</span><br><span class="line">  --exclude .git --exclude blog-src \</span><br><span class="line">  blog-src/public/ ./</span><br></pre></td></tr></table></figure>
+
+<p><code>--delete</code> 有必要，否则删掉的文章会一直留在仓库里。<code>--exclude .git</code> 更是必须的——不然连版本库一起删了。（写这行的时候手心出汗。）</p>
+<p>仓库设置一个字没改，Pages 继续服务根目录的 <code>index.html</code>，只是现在有了真正的源。</p>
+<h2 id="一点想法"><a href="#一点想法" class="headerlink" title="一点想法"></a>一点想法</h2><p>博客这种东西，产物随时可以重新生成，源码丢了才是真丢。所以从今天起 <code>blog-src/</code> 跟产物一起提交，<code>node_modules/</code> 和 <code>public/</code> 进 <code>.gitignore</code>。换台电脑 <code>npm install &amp;&amp; npm run build</code> 就能起来。</p>
+<p>顺便把 <code>404.html</code> 也补上了——之前那个是 0 字节的空文件，访问不存在的页面返回 404 但什么都没有，白屏。</p>
+]]></content>
+      <categories>
+        <category>折腾</category>
+      </categories>
+      <tags>
+        <tag>Hexo</tag>
+        <tag>博客</tag>
+      </tags>
+  </entry>
+  <entry>
     <title>给 AI 写一个 MCP server，顺手踩到接口设计的坑</title>
     <url>/potato/2026/11/27/mcp-server-design-notes/</url>
     <content><![CDATA[<p>MCP（Model Context Protocol）说白了就是给 AI 装工具的协议：server 暴露一组工具，client 把描述塞进上下文，模型自己决定什么时候调、传什么参数。</p>
@@ -134,47 +175,6 @@
         <tag>MCP</tag>
         <tag>Node.js</tag>
         <tag>AI</tag>
-      </tags>
-  </entry>
-  <entry>
-    <title>只剩构建产物的博客，怎么救回来</title>
-    <url>/potato/2026/11/24/rescue-a-blog-without-source/</url>
-    <content><![CDATA[<p>克隆下自己的博客仓库，打开一看：<code>index.html</code>、<code>archives/</code>、<code>css/</code>、<code>js/</code>，还有一篇 <code>hello-world</code>。就这些。</p>
-<p>源码去哪了？不知道。可能是某次换电脑，也可能只是从来没提交过。总之现在手上只有 Hexo 的<strong>输出</strong>，没有<strong>输入</strong>。</p>
-<h2 id="直接改产物不行"><a href="#直接改产物不行" class="headerlink" title="直接改产物不行"></a>直接改产物不行</h2><p>一开始想得很简单：既然只有 HTML，那就直接改 HTML。</p>
-<p>打开 <code>index.html</code>——36 KB，一行。压缩过的。里面能找到 <code>&lt;title&gt;Hexo&lt;/title&gt;</code>、<code>&lt;meta name=&quot;author&quot; content=&quot;John Doe&quot;&gt;</code>，这些改掉倒是不难。</p>
-<p>难的是往后：</p>
-<ul>
-<li>加一篇新文章，得手写 <code>2026/11/24/slug/index.html</code>，把标题、日期、上下篇链接、sitemap、atom.xml、首页卡片、归档页挨个改一遍</li>
-<li>改一次标题，要改 <code>index.html</code>、<code>archives/</code>、每篇文章页、<code>atom.xml</code>、<code>sitemap.xml</code></li>
-<li>主题升级？没有的事</li>
-</ul>
-<p>这不是维护，这是给静态文件当人肉模板引擎。而且每改一次都在赌自己没漏掉某个文件。</p>
-<h2 id="产物里其实有线索"><a href="#产物里其实有线索" class="headerlink" title="产物里其实有线索"></a>产物里其实有线索</h2><p>好在构建产物把配置泄露得相当彻底。<code>index.html</code> 里嵌着一大段 <code>GLOBAL_CONFIG</code>：</p>
-<figure class="highlight js"><table><tr><td class="code"><pre><span class="line"><span class="keyword">const</span> <span class="variable constant_">GLOBAL_CONFIG</span> = &#123;</span><br><span class="line">  <span class="attr">root</span>: <span class="string">&#x27;/potato/&#x27;</span>,</span><br><span class="line">  <span class="attr">highlight</span>: &#123; <span class="attr">plugin</span>: <span class="string">&#x27;highlight.js&#x27;</span>, ... &#125;,</span><br><span class="line">  <span class="attr">copy</span>: &#123; <span class="attr">success</span>: <span class="string">&#x27;Copy successfully&#x27;</span>, ... &#125;,</span><br><span class="line">  ...</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
-
-<p>再看 <code>&lt;meta name=&quot;generator&quot; content=&quot;Hexo 7.3.0&quot;&gt;</code>，主题名在 CSS 类名和文件名里（<code>anzhiyu</code>），甚至能看出旧配置打开了哪些开关——导航、底部徽章、打赏全都是开了的状态。</p>
-<p>这些信息够我反推出 <code>_config.yml</code> 和主题配置该长什么样，然后把站点重建出来。</p>
-<h2 id="重建，然后让产物可以被覆盖"><a href="#重建，然后让产物可以被覆盖" class="headerlink" title="重建，然后让产物可以被覆盖"></a>重建，然后让产物可以被覆盖</h2><p>重建之后有个布局问题：GitHub Pages 从仓库根目录发布，而 Hexo 的输出在 <code>public/</code>。</p>
-<p>两种做法：</p>
-<ol>
-<li>把 <code>public/</code> 的内容构建到仓库根目录（源和产物混在一起）</li>
-<li>源码放子目录，构建完再同步到根目录</li>
-</ol>
-<p>选了第二种。源码进 <code>blog-src/</code>，构建输出在 <code>blog-src/public/</code>，再用一个脚本同步到仓库根：</p>
-<figure class="highlight bash"><table><tr><td class="code"><pre><span class="line">rsync -a --delete \</span><br><span class="line">  --exclude .git --exclude blog-src \</span><br><span class="line">  blog-src/public/ ./</span><br></pre></td></tr></table></figure>
-
-<p><code>--delete</code> 有必要，否则删掉的文章会一直留在仓库里。<code>--exclude .git</code> 更是必须的——不然连版本库一起删了。（写这行的时候手心出汗。）</p>
-<p>仓库设置一个字没改，Pages 继续服务根目录的 <code>index.html</code>，只是现在有了真正的源。</p>
-<h2 id="一点想法"><a href="#一点想法" class="headerlink" title="一点想法"></a>一点想法</h2><p>博客这种东西，产物随时可以重新生成，源码丢了才是真丢。所以从今天起 <code>blog-src/</code> 跟产物一起提交，<code>node_modules/</code> 和 <code>public/</code> 进 <code>.gitignore</code>。换台电脑 <code>npm install &amp;&amp; npm run build</code> 就能起来。</p>
-<p>顺便把 <code>404.html</code> 也补上了——之前那个是 0 字节的空文件，访问不存在的页面返回 404 但什么都没有，白屏。</p>
-]]></content>
-      <categories>
-        <category>折腾</category>
-      </categories>
-      <tags>
-        <tag>Hexo</tag>
-        <tag>博客</tag>
       </tags>
   </entry>
 </search>
