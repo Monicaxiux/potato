@@ -41,6 +41,49 @@
       </tags>
   </entry>
   <entry>
+    <title>重搭博客：Hexo 8 + anzhiyu 的三个坑</title>
+    <url>/potato/2026/11/20/hexo-8-anzhiyu-notes/</url>
+    <content><![CDATA[<p>这个博客原先只剩一堆生成好的 HTML，改个标题都得在一万行压缩过的 index.html 里翻。索性推倒重来，用 Hexo 8 加 anzhiyu 主题重建。过程里踩了三个坑，都值得写下来。</p>
+<h2 id="坑一：hexo-cli-悄悄退化成「三个命令」"><a href="#坑一：hexo-cli-悄悄退化成「三个命令」" class="headerlink" title="坑一：hexo-cli 悄悄退化成「三个命令」"></a>坑一：hexo-cli 悄悄退化成「三个命令」</h2><p>按老习惯建目录、<code>npm init -y</code>、装 hexo，然后 <code>npx hexo generate</code>。结果它没生成任何东西，只打印了一段帮助：</p>
+<figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">Commands:</span><br><span class="line">  help    Get help on a command.</span><br><span class="line">  init    Create a new Hexo folder.</span><br><span class="line">  version Display version information.</span><br></pre></td></tr></table></figure>
+
+<p>少得可疑。<code>clean</code>、<code>generate</code>、<code>new</code> 一个都没有。</p>
+<p>问题不在依赖装漏了，也不在主题。看 <code>hexo-cli</code> 的源码就清楚了：</p>
+<figure class="highlight js"><table><tr><td class="code"><pre><span class="line"><span class="keyword">function</span> <span class="title function_">checkPkg</span>(<span class="params">path</span>) &#123;</span><br><span class="line">  <span class="keyword">const</span> pkgPath = path.<span class="title function_">join</span>(path, <span class="string">&#x27;package.json&#x27;</span>)</span><br><span class="line">  <span class="keyword">return</span> <span class="title function_">readFile</span>(pkgPath).<span class="title function_">then</span>(<span class="function"><span class="params">content</span> =&gt;</span> &#123;</span><br><span class="line">    <span class="keyword">const</span> json = <span class="title class_">JSON</span>.<span class="title function_">parse</span>(content)</span><br><span class="line">    <span class="keyword">if</span> (<span class="keyword">typeof</span> json.<span class="property">hexo</span> === <span class="string">&#x27;object&#x27;</span>) <span class="keyword">return</span> path   <span class="comment">// ← 关键</span></span><br><span class="line">  &#125;).<span class="title function_">catch</span>(...)</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>它判断「当前目录是不是一个 Hexo 站点」的依据，是 <code>package.json</code> 里有没有一个 <strong>对象类型的 <code>hexo</code> 字段</strong>，不是 <code>dependencies</code> 里有没有装 hexo。</p>
+<figure class="highlight json"><table><tr><td class="code"><pre><span class="line"><span class="punctuation">&#123;</span></span><br><span class="line">  <span class="attr">&quot;hexo&quot;</span><span class="punctuation">:</span> <span class="punctuation">&#123;</span> <span class="attr">&quot;version&quot;</span><span class="punctuation">:</span> <span class="string">&quot;8.1.2&quot;</span> <span class="punctuation">&#125;</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;dependencies&quot;</span><span class="punctuation">:</span> <span class="punctuation">&#123;</span> <span class="attr">&quot;hexo&quot;</span><span class="punctuation">:</span> <span class="string">&quot;^8.1.2&quot;</span> <span class="punctuation">&#125;</span></span><br><span class="line"><span class="punctuation">&#125;</span></span><br></pre></td></tr></table></figure>
+
+<p><code>npm init -y</code> 生成的文件当然没有这个字段。于是 hexo-cli 认定这里不是站点，只挂载内置的 help &#x2F; init &#x2F; version 三个命令，<strong>不报错，不警告</strong>。补上字段，<code>hexo generate</code> 立刻正常。</p>
+<p>顺带一提，光看 <code>npx hexo version</code> 是看不出来的——它打印的版本号、Node 版本、一堆依赖版本全都在，看起来一切正常。真正暴露问题的是命令列表。</p>
+<h2 id="坑二：项目页要活在自己的子路径里"><a href="#坑二：项目页要活在自己的子路径里" class="headerlink" title="坑二：项目页要活在自己的子路径里"></a>坑二：项目页要活在自己的子路径里</h2><p>仓库叫 <code>potato</code>，站点地址就是 <code>https://monicaxiux.github.io/potato/</code>，根路径是 <code>/potato/</code> 而不是 <code>/</code>。</p>
+<figure class="highlight yaml"><table><tr><td class="code"><pre><span class="line"><span class="attr">url:</span> <span class="string">https://monicaxiux.github.io/potato</span></span><br><span class="line"><span class="attr">root:</span> <span class="string">/potato/</span></span><br></pre></td></tr></table></figure>
+
+<p><code>root</code> 写错的表现很有欺骗性：页面能打开，但 CSS、JS、头像全部 404，看起来像主题坏了。原因是模板里所有静态资源都拼 <code>root</code> 前缀：</p>
+<figure class="highlight html"><table><tr><td class="code"><pre><span class="line"><span class="tag">&lt;<span class="name">link</span> <span class="attr">rel</span>=<span class="string">&quot;stylesheet&quot;</span> <span class="attr">href</span>=<span class="string">&quot;/potato/css/index.css&quot;</span>&gt;</span></span><br></pre></td></tr></table></figure>
+
+<p>顺手把 favicon 之类的资源放一份到 <code>source/</code> 根下，Hexo 会原样拷贝，路径就对得上了。</p>
+<h2 id="坑三：那些「主题官网」链接是配置带出来的"><a href="#坑三：那些「主题官网」链接是配置带出来的" class="headerlink" title="坑三：那些「主题官网」链接是配置带出来的"></a>坑三：那些「主题官网」链接是配置带出来的</h2><p>首页底部和导航里原本有 <code>blog.anheyu.com</code>、<code>docs.anheyu.com</code>、主题的 GitHub 仓库、图床官网。第一反应是去改 HTML——没用，下次 <code>hexo generate</code> 全回来了。</p>
+<p>它们全都是主题配置项，而且<strong>默认大多是关着的</strong>：</p>
+<figure class="highlight yaml"><table><tr><td class="code"><pre><span class="line"><span class="comment"># 主题默认 _config.yml</span></span><br><span class="line"><span class="attr">nav:</span></span><br><span class="line">  <span class="attr">enable:</span> <span class="literal">false</span></span><br><span class="line"><span class="attr">footer:</span></span><br><span class="line">  <span class="attr">bdageitem:</span></span><br><span class="line">    <span class="attr">enable:</span> <span class="literal">false</span></span><br><span class="line">  <span class="attr">list:</span></span><br><span class="line">    <span class="attr">enable:</span> <span class="literal">false</span></span><br></pre></td></tr></table></figure>
+
+<p>之前站里能看到，是因为旧配置把它们打开了。Hexo 加载主题配置时是<strong>深合并</strong>：主题的 <code>_config.yml</code> 打底，站点根的 <code>_config.anzhiyu.yml</code> 覆盖。所以只需要写自己要改的键，不用把 1300 行配置整份抄过来：</p>
+<figure class="highlight yaml"><table><tr><td class="code"><pre><span class="line"><span class="comment"># _config.anzhiyu.yml —— 只写覆盖项</span></span><br><span class="line"><span class="attr">nav:</span></span><br><span class="line">  <span class="attr">enable:</span> <span class="literal">false</span></span><br><span class="line"><span class="attr">footer:</span></span><br><span class="line">  <span class="attr">bdageitem:</span></span><br><span class="line">    <span class="attr">enable:</span> <span class="literal">false</span> <span class="comment"># 底部 Hexo / 主题徽章</span></span><br><span class="line">  <span class="attr">list:</span></span><br><span class="line">    <span class="attr">enable:</span> <span class="literal">false</span> <span class="comment"># 底部「主题」「导航」分组链接</span></span><br><span class="line">  <span class="attr">socialBar:</span></span><br><span class="line">    <span class="attr">enable:</span> <span class="literal">false</span></span><br><span class="line"><span class="attr">social:</span></span><br><span class="line">  <span class="attr">Github:</span> <span class="string">https://github.com/Monicaxiux</span> <span class="string">||</span> <span class="string">anzhiyu-icon-github</span></span><br><span class="line"><span class="attr">reward:</span></span><br><span class="line">  <span class="attr">enable:</span> <span class="literal">false</span> <span class="comment"># 打赏二维码也是外链</span></span><br></pre></td></tr></table></figure>
+
+<p>打赏区块容易漏。它的二维码图片直接指向主题作者的 CDN，开着就很出戏。</p>
+<h2 id="最后"><a href="#最后" class="headerlink" title="最后"></a>最后</h2><p>现在改一个标题只要动一行 YAML，写文章就是往 <code>source/_posts/</code> 丢一个 Markdown。生成完把 <code>public/</code> 同步到仓库根目录，GitHub Pages 照旧从这个分支发布，仓库设置一个字没改。</p>
+<p>下次再折腾，大概就是换封面图和加评论系统了。</p>
+]]></content>
+      <categories>
+        <category>折腾</category>
+      </categories>
+      <tags>
+        <tag>Hexo</tag>
+        <tag>博客</tag>
+        <tag>前端</tag>
+      </tags>
+  </entry>
+  <entry>
     <title>给 AI 写一个 MCP server，顺手踩到接口设计的坑</title>
     <url>/potato/2026/11/27/mcp-server-design-notes/</url>
     <content><![CDATA[<p>MCP（Model Context Protocol）说白了就是给 AI 装工具的协议：server 暴露一组工具，client 把描述塞进上下文，模型自己决定什么时候调、传什么参数。</p>
@@ -91,49 +134,6 @@
         <tag>MCP</tag>
         <tag>Node.js</tag>
         <tag>AI</tag>
-      </tags>
-  </entry>
-  <entry>
-    <title>重搭博客：Hexo 8 + anzhiyu 的三个坑</title>
-    <url>/potato/2026/11/20/hexo-8-anzhiyu-notes/</url>
-    <content><![CDATA[<p>这个博客原先只剩一堆生成好的 HTML，改个标题都得在一万行压缩过的 index.html 里翻。索性推倒重来，用 Hexo 8 加 anzhiyu 主题重建。过程里踩了三个坑，都值得写下来。</p>
-<h2 id="坑一：hexo-cli-悄悄退化成「三个命令」"><a href="#坑一：hexo-cli-悄悄退化成「三个命令」" class="headerlink" title="坑一：hexo-cli 悄悄退化成「三个命令」"></a>坑一：hexo-cli 悄悄退化成「三个命令」</h2><p>按老习惯建目录、<code>npm init -y</code>、装 hexo，然后 <code>npx hexo generate</code>。结果它没生成任何东西，只打印了一段帮助：</p>
-<figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">Commands:</span><br><span class="line">  help    Get help on a command.</span><br><span class="line">  init    Create a new Hexo folder.</span><br><span class="line">  version Display version information.</span><br></pre></td></tr></table></figure>
-
-<p>少得可疑。<code>clean</code>、<code>generate</code>、<code>new</code> 一个都没有。</p>
-<p>问题不在依赖装漏了，也不在主题。看 <code>hexo-cli</code> 的源码就清楚了：</p>
-<figure class="highlight js"><table><tr><td class="code"><pre><span class="line"><span class="keyword">function</span> <span class="title function_">checkPkg</span>(<span class="params">path</span>) &#123;</span><br><span class="line">  <span class="keyword">const</span> pkgPath = path.<span class="title function_">join</span>(path, <span class="string">&#x27;package.json&#x27;</span>)</span><br><span class="line">  <span class="keyword">return</span> <span class="title function_">readFile</span>(pkgPath).<span class="title function_">then</span>(<span class="function"><span class="params">content</span> =&gt;</span> &#123;</span><br><span class="line">    <span class="keyword">const</span> json = <span class="title class_">JSON</span>.<span class="title function_">parse</span>(content)</span><br><span class="line">    <span class="keyword">if</span> (<span class="keyword">typeof</span> json.<span class="property">hexo</span> === <span class="string">&#x27;object&#x27;</span>) <span class="keyword">return</span> path   <span class="comment">// ← 关键</span></span><br><span class="line">  &#125;).<span class="title function_">catch</span>(...)</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
-
-<p>它判断「当前目录是不是一个 Hexo 站点」的依据，是 <code>package.json</code> 里有没有一个 <strong>对象类型的 <code>hexo</code> 字段</strong>，不是 <code>dependencies</code> 里有没有装 hexo。</p>
-<figure class="highlight json"><table><tr><td class="code"><pre><span class="line"><span class="punctuation">&#123;</span></span><br><span class="line">  <span class="attr">&quot;hexo&quot;</span><span class="punctuation">:</span> <span class="punctuation">&#123;</span> <span class="attr">&quot;version&quot;</span><span class="punctuation">:</span> <span class="string">&quot;8.1.2&quot;</span> <span class="punctuation">&#125;</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;dependencies&quot;</span><span class="punctuation">:</span> <span class="punctuation">&#123;</span> <span class="attr">&quot;hexo&quot;</span><span class="punctuation">:</span> <span class="string">&quot;^8.1.2&quot;</span> <span class="punctuation">&#125;</span></span><br><span class="line"><span class="punctuation">&#125;</span></span><br></pre></td></tr></table></figure>
-
-<p><code>npm init -y</code> 生成的文件当然没有这个字段。于是 hexo-cli 认定这里不是站点，只挂载内置的 help &#x2F; init &#x2F; version 三个命令，<strong>不报错，不警告</strong>。补上字段，<code>hexo generate</code> 立刻正常。</p>
-<p>顺带一提，光看 <code>npx hexo version</code> 是看不出来的——它打印的版本号、Node 版本、一堆依赖版本全都在，看起来一切正常。真正暴露问题的是命令列表。</p>
-<h2 id="坑二：项目页要活在自己的子路径里"><a href="#坑二：项目页要活在自己的子路径里" class="headerlink" title="坑二：项目页要活在自己的子路径里"></a>坑二：项目页要活在自己的子路径里</h2><p>仓库叫 <code>potato</code>，站点地址就是 <code>https://monicaxiux.github.io/potato/</code>，根路径是 <code>/potato/</code> 而不是 <code>/</code>。</p>
-<figure class="highlight yaml"><table><tr><td class="code"><pre><span class="line"><span class="attr">url:</span> <span class="string">https://monicaxiux.github.io/potato</span></span><br><span class="line"><span class="attr">root:</span> <span class="string">/potato/</span></span><br></pre></td></tr></table></figure>
-
-<p><code>root</code> 写错的表现很有欺骗性：页面能打开，但 CSS、JS、头像全部 404，看起来像主题坏了。原因是模板里所有静态资源都拼 <code>root</code> 前缀：</p>
-<figure class="highlight html"><table><tr><td class="code"><pre><span class="line"><span class="tag">&lt;<span class="name">link</span> <span class="attr">rel</span>=<span class="string">&quot;stylesheet&quot;</span> <span class="attr">href</span>=<span class="string">&quot;/potato/css/index.css&quot;</span>&gt;</span></span><br></pre></td></tr></table></figure>
-
-<p>顺手把 favicon 之类的资源放一份到 <code>source/</code> 根下，Hexo 会原样拷贝，路径就对得上了。</p>
-<h2 id="坑三：那些「主题官网」链接是配置带出来的"><a href="#坑三：那些「主题官网」链接是配置带出来的" class="headerlink" title="坑三：那些「主题官网」链接是配置带出来的"></a>坑三：那些「主题官网」链接是配置带出来的</h2><p>首页底部和导航里原本有 <code>blog.anheyu.com</code>、<code>docs.anheyu.com</code>、主题的 GitHub 仓库、图床官网。第一反应是去改 HTML——没用，下次 <code>hexo generate</code> 全回来了。</p>
-<p>它们全都是主题配置项，而且<strong>默认大多是关着的</strong>：</p>
-<figure class="highlight yaml"><table><tr><td class="code"><pre><span class="line"><span class="comment"># 主题默认 _config.yml</span></span><br><span class="line"><span class="attr">nav:</span></span><br><span class="line">  <span class="attr">enable:</span> <span class="literal">false</span></span><br><span class="line"><span class="attr">footer:</span></span><br><span class="line">  <span class="attr">bdageitem:</span></span><br><span class="line">    <span class="attr">enable:</span> <span class="literal">false</span></span><br><span class="line">  <span class="attr">list:</span></span><br><span class="line">    <span class="attr">enable:</span> <span class="literal">false</span></span><br></pre></td></tr></table></figure>
-
-<p>之前站里能看到，是因为旧配置把它们打开了。Hexo 加载主题配置时是<strong>深合并</strong>：主题的 <code>_config.yml</code> 打底，站点根的 <code>_config.anzhiyu.yml</code> 覆盖。所以只需要写自己要改的键，不用把 1300 行配置整份抄过来：</p>
-<figure class="highlight yaml"><table><tr><td class="code"><pre><span class="line"><span class="comment"># _config.anzhiyu.yml —— 只写覆盖项</span></span><br><span class="line"><span class="attr">nav:</span></span><br><span class="line">  <span class="attr">enable:</span> <span class="literal">false</span></span><br><span class="line"><span class="attr">footer:</span></span><br><span class="line">  <span class="attr">bdageitem:</span></span><br><span class="line">    <span class="attr">enable:</span> <span class="literal">false</span> <span class="comment"># 底部 Hexo / 主题徽章</span></span><br><span class="line">  <span class="attr">list:</span></span><br><span class="line">    <span class="attr">enable:</span> <span class="literal">false</span> <span class="comment"># 底部「主题」「导航」分组链接</span></span><br><span class="line">  <span class="attr">socialBar:</span></span><br><span class="line">    <span class="attr">enable:</span> <span class="literal">false</span></span><br><span class="line"><span class="attr">social:</span></span><br><span class="line">  <span class="attr">Github:</span> <span class="string">https://github.com/Monicaxiux</span> <span class="string">||</span> <span class="string">anzhiyu-icon-github</span></span><br><span class="line"><span class="attr">reward:</span></span><br><span class="line">  <span class="attr">enable:</span> <span class="literal">false</span> <span class="comment"># 打赏二维码也是外链</span></span><br></pre></td></tr></table></figure>
-
-<p>打赏区块容易漏。它的二维码图片直接指向主题作者的 CDN，开着就很出戏。</p>
-<h2 id="最后"><a href="#最后" class="headerlink" title="最后"></a>最后</h2><p>现在改一个标题只要动一行 YAML，写文章就是往 <code>source/_posts/</code> 丢一个 Markdown。生成完把 <code>public/</code> 同步到仓库根目录，GitHub Pages 照旧从这个分支发布，仓库设置一个字没改。</p>
-<p>下次再折腾，大概就是换封面图和加评论系统了。</p>
-]]></content>
-      <categories>
-        <category>折腾</category>
-      </categories>
-      <tags>
-        <tag>Hexo</tag>
-        <tag>博客</tag>
-        <tag>前端</tag>
       </tags>
   </entry>
   <entry>

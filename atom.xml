@@ -1,19 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
   <author>
-    <name>早川秋</name>
+    <name>破忒头</name>
   </author>
   <generator uri="https://hexo.io/">Hexo</generator>
   <id>https://monicaxiux.github.io/potato/</id>
   <link href="https://monicaxiux.github.io/potato/" rel="alternate"/>
   <link href="https://monicaxiux.github.io/potato/atom.xml" rel="self"/>
-  <rights>All rights reserved 2026, 早川秋</rights>
+  <rights>All rights reserved 2026, 破忒头</rights>
   <subtitle>记下踩过的坑，也记下想明白的事</subtitle>
-  <title>早川秋的小站</title>
+  <title>破忒头的小站</title>
   <updated>2026-11-30T14:05:00.000Z</updated>
   <entry>
     <author>
-      <name>早川秋</name>
+      <name>破忒头</name>
     </author>
     <category term="前端" scheme="https://monicaxiux.github.io/potato/categories/%E5%89%8D%E7%AB%AF/"/>
     <category term="Canvas" scheme="https://monicaxiux.github.io/potato/tags/Canvas/"/>
@@ -31,7 +31,7 @@
   </entry>
   <entry>
     <author>
-      <name>早川秋</name>
+      <name>破忒头</name>
     </author>
     <category term="折腾" scheme="https://monicaxiux.github.io/potato/categories/%E6%8A%98%E8%85%BE/"/>
     <category term="MCP" scheme="https://monicaxiux.github.io/potato/tags/MCP/"/>
@@ -49,7 +49,7 @@
   </entry>
   <entry>
     <author>
-      <name>早川秋</name>
+      <name>破忒头</name>
     </author>
     <category term="折腾" scheme="https://monicaxiux.github.io/potato/categories/%E6%8A%98%E8%85%BE/"/>
     <category term="Hexo" scheme="https://monicaxiux.github.io/potato/tags/Hexo/"/>
@@ -66,7 +66,7 @@
   </entry>
   <entry>
     <author>
-      <name>早川秋</name>
+      <name>破忒头</name>
     </author>
     <category term="折腾" scheme="https://monicaxiux.github.io/potato/categories/%E6%8A%98%E8%85%BE/"/>
     <category term="Hexo" scheme="https://monicaxiux.github.io/potato/tags/Hexo/"/>

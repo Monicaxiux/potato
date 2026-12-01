@@ -1,6 +1,6 @@
 # potato
 
-早川秋的小站 —— https://monicaxiux.github.io/potato/
+破忒头的小站 —— https://monicaxiux.github.io/potato/
 
 ## 结构
 
