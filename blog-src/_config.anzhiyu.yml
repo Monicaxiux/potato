@@ -239,3 +239,135 @@ CDN:
   version: true
   option:
     local_search: /js/site-search.js
+
+# 全站视觉：DeepSeek 蓝紫科技风 + 首页副标题打字面板。
+# 全部用纯 CSS（渐变 / 网格 / 光晕）实现，不引入图片、字体或第三方库。
+# 动画只用 transform 与 opacity，不碰 top / background-position 这类会触发
+# 重排重绘的属性；也不恢复之前关掉的波浪、呼吸、渐变循环。
+inject:
+  head:
+    - |
+      <style>
+      /* ── 设计令牌：以 DeepSeek 蓝 #4d6bfe 为主，紫 #8b5cf6 为点缀 ── */
+      :root {
+        --ds-blue: #4d6bfe;
+        --ds-blue-deep: #3a56d4;
+        --ds-purple: #8b5cf6;
+        --ds-cyan: #22d3ee;
+        --ds-grid: rgba(77, 107, 254, .085);
+        --ds-glow-a: rgba(77, 107, 254, .28);
+        --ds-glow-b: rgba(139, 92, 246, .20);
+      }
+      /* 覆盖主题主色令牌，全站按钮/链接/高亮自动跟随 */
+      :root:root {
+        --anzhiyu-theme: var(--ds-blue);
+        --anzhiyu-theme-deep: var(--ds-blue-deep);
+        --anzhiyu-theme-op: rgba(77, 107, 254, .14);
+        --anzhiyu-theme-op-deep: rgba(77, 107, 254, .85);
+        --global-bg: #eef2ff;
+        --anzhiyu-card-border: #dbe3fb;
+      }
+      html[data-theme="dark"] {
+        --anzhiyu-theme: #7a93ff;
+        --anzhiyu-theme-deep: #5b78f5;
+        --anzhiyu-theme-op: rgba(122, 147, 255, .16);
+        --anzhiyu-theme-op-deep: rgba(122, 147, 255, .85);
+        --global-bg: #0b0f1a;
+        --anzhiyu-background: #0b0f1a;
+        --anzhiyu-card-bg: #151a2b;
+        --anzhiyu-card-border: #2a3350;
+        --ds-grid: rgba(122, 147, 255, .10);
+        --ds-glow-a: rgba(77, 107, 254, .34);
+        --ds-glow-b: rgba(139, 92, 246, .26);
+      }
+
+      /* ── 背景：静态双层光晕 + 网格。父层本身是 fixed，不需要
+            background-attachment，移动端也不会因此掉帧 ── */
+      #web_bg {
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        transform: none;
+        background-color: var(--global-bg);
+        background-image:
+          radial-gradient(48rem 32rem at 12% -8%, var(--ds-glow-a), transparent 68%),
+          radial-gradient(42rem 30rem at 88% 2%, var(--ds-glow-b), transparent 70%),
+          linear-gradient(to right, var(--ds-grid) 1px, transparent 1px),
+          linear-gradient(to bottom, var(--ds-grid) 1px, transparent 1px);
+        background-size: auto, auto, 44px 44px, 44px 44px;
+        background-repeat: no-repeat, no-repeat, repeat, repeat;
+      }
+
+      /* ── 站点标题：静态渐变字，不做动画。
+            reading.css 里同选择器设了 color，这里加 html 前缀压过它 ── */
+      html #page-header.full_page #site-title {
+        background: linear-gradient(100deg, var(--ds-blue), var(--ds-purple) 58%, var(--ds-cyan));
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+      }
+
+      /* ── 副标题：独立的磨砂渐变面板，不直接压在背景上 ── */
+      html #page-header.full_page #site-subtitle {
+        display: inline-block;
+        max-width: 100%;
+        min-height: 2.75em;
+        margin-top: 14px;
+        padding: 12px 18px;
+        border: 1px solid rgba(77, 107, 254, .3);
+        border-radius: 14px;
+        background:
+          linear-gradient(135deg, rgba(77, 107, 254, .16), rgba(139, 92, 246, .10)),
+          rgba(255, 255, 255, .62);
+        box-shadow: 0 10px 30px -18px rgba(77, 107, 254, .6),
+                    inset 0 1px 0 rgba(255, 255, 255, .55);
+        -webkit-backdrop-filter: blur(12px) saturate(150%);
+        backdrop-filter: blur(12px) saturate(150%);
+      }
+      html[data-theme="dark"] #page-header.full_page #site-subtitle {
+        border-color: rgba(122, 147, 255, .34);
+        background:
+          linear-gradient(135deg, rgba(77, 107, 254, .24), rgba(139, 92, 246, .15)),
+          rgba(16, 20, 36, .62);
+        box-shadow: 0 10px 30px -18px rgba(0, 0, 0, .8),
+                    inset 0 1px 0 rgba(255, 255, 255, .06);
+      }
+      /* 不支持磨砂时退回实色，保证可读性 */
+      @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+        html #page-header.full_page #site-subtitle { background: var(--anzhiyu-card-bg); }
+      }
+
+      /* 打字光标：只动 opacity；打完由脚本移除，静止时不留任何动画 */
+      #site-subtitle .type-caret {
+        display: inline-block;
+        width: 2px;
+        height: 1em;
+        margin-left: 3px;
+        vertical-align: -.12em;
+        background: var(--ds-blue);
+        animation: ds-caret 1s steps(1) infinite;
+      }
+      @keyframes ds-caret { 50% { opacity: 0; } }
+
+      /* ── 卡片/侧栏：轻微玻璃感，只加静态阴影与描边，不加 blur 以免多卡重绘 ── */
+      #recent-posts > .recent-post-item,
+      #aside-content .card-widget {
+        border-color: var(--anzhiyu-card-border);
+        box-shadow: 0 10px 30px -24px rgba(77, 107, 254, .5);
+      }
+
+      @media (max-width: 768px) {
+        html #page-header.full_page #site-subtitle {
+          display: block;
+          margin-top: 10px;
+          padding: 10px 14px;
+          font-size: .95rem;
+          min-height: 2.5em;
+        }
+      }
+
+      /* 尊重系统「减少动态效果」：光标不闪，打字由脚本直接跳过 */
+      @media (prefers-reduced-motion: reduce) {
+        #site-subtitle .type-caret { animation: none; }
+      }
+      </style>

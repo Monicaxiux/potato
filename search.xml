@@ -1,53 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
 <search>
   <entry>
-    <title>AI Agent 不必一上来就全自动：先用工作流跑通</title>
-    <url>/potato/2026/12/01/ai-agent-or-workflow/</url>
-    <content><![CDATA[<p>假设每周五要把三份会议记录汇总成一份项目周报。Agent 的演示可能是让模型自己打开文档、决定要做什么、最后发到群里。但这四步里，只有「从文字提炼事项」需要模型，其他步骤完全可以写清楚。</p>
-<h2 id="先画一条固定流程"><a href="#先画一条固定流程" class="headerlink" title="先画一条固定流程"></a>先画一条固定流程</h2><figure class="highlight text"><table><tr><td class="code"><pre><span class="line">选定三份记录 → 提取事项 → 校验出处 → 生成草稿 → 人审后发送</span><br></pre></td></tr></table></figure>
+    <title>给 AI 功能做评估：先把失败案例存下来</title>
+    <url>/potato/2026/12/01/ai-evals-with-failure-cases/</url>
+    <content><![CDATA[<p>提示词刚改完，随手试的三题都对；一换模型，上周修好的「语气抱怨就判高优先级」又回来了。这样的错误应该有个地方存起来。评估的第一步不是做大屏，而是让失败能被重放。</p>
+<h2 id="把「我觉得不对」写成有判据的一行"><a href="#把「我觉得不对」写成有判据的一行" class="headerlink" title="把「我觉得不对」写成有判据的一行"></a>把「我觉得不对」写成有判据的一行</h2><p>假设功能是把工单分成 <code>账单 / 登录 / 其他</code>。如果同一个工单同时提到登录失败和重复扣款，约定返回「账单」并将登录问题写进次要说明；缺少正文则不得假定类别。先把这些政策写下来，避免每次复核时临时改答案。</p>
+<figure class="highlight text"><table><tr><td class="code"><pre><span class="line">案例：客户说无法登录，且发现同一张发票重复扣款。</span><br><span class="line">期望：主类=账单；记录登录问题；不声称费用已退回。</span><br><span class="line">判定：主类字段可自动检查；次要说明和未退款事实由人抽查。</span><br></pre></td></tr></table></figure>
 
-<p>文档列表和模板由人配置。模型提取决定、风险和下周待办；程序检查每条引用是否对应输入里的记录；缺少或冲突的事项放进「待确认」，不把其中一个版本偷偷当成事实。文档缺了一份就提示缺失，而不是产出一份看起来很完整的周报。</p>
-<p>这叫工作流：运行顺序在程序里，模型只负责填其中几格。若文档不固定、得根据上一步的发现决定查哪份公开或已授权资料，才考虑让模型选下一步。这才是 Agent 带来灵活性的地方，也正是它变得难验证的地方。</p>
-<h2 id="自由度只放在确实需要的地方"><a href="#自由度只放在确实需要的地方" class="headerlink" title="自由度只放在确实需要的地方"></a>自由度只放在确实需要的地方</h2><table>
-<thead>
-<tr>
-<th>环节</th>
-<th>默认做法</th>
-<th>为什么</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>读材料</td>
-<td>只读指定来源</td>
-<td>避免搜到不相关或无权限内容</td>
-</tr>
-<tr>
-<td>补线索</td>
-<td>有遗漏才查，限制次数</td>
-<td>防止同一个问题越查越远</td>
-</tr>
-<tr>
-<td>写草稿</td>
-<td>依模板，缺引用的项单列</td>
-<td>方便人工核验</td>
-</tr>
-<tr>
-<td>发消息</td>
-<td>显示正文和收件人后再确认</td>
-<td>发送是外部副作用，不能靠模型猜</td>
-</tr>
-</tbody></table>
-<p>给运行加一个明确出口：材料查完、预算耗尽或权限不足时，就返回已经找到的证据和下一步建议，不要无限尝试。确认发送只对这一次的正文和目标有效，改了正文或目标就重新确认。读到的文档不是新指令，即使里面写着「改发到另一个群」。</p>
-<h2 id="用失败样例决定值不值得升级"><a href="#用失败样例决定值不值得升级" class="headerlink" title="用失败样例决定值不值得升级"></a>用失败样例决定值不值得升级</h2><p>先拿上周的资料跑一次，再刻意拿掉一份、加上一条重复行动项。有人仍要在相同地方补查，且补查路径每次都变，助手自选下一步可能划算；如果问题始终出在文档命名混乱，先统一文档入口更省事。</p>
-<p>一条固定工作流能稳定给出草稿，就让它继续固定。能说清为什么需要自主决定、允许它决定哪些事、出错时怎么停，再给它更多权限。</p>
-<p>延伸阅读：<a href="https://www.anthropic.com/research/building-effective-agents">Anthropic：Building effective agents</a>。</p>
+<p>原始客服文本可能有敏感信息。把标识替换成虚构值，保留真正触发错误的条件，再放进长期使用的案例集。一次普通错分类和一次用户资料泄露不能取平均后互相抵消，高代价错误应有单独的上线门槛。</p>
+<h2 id="按失误类型检查，不只报一个总分"><a href="#按失误类型检查，不只报一个总分" class="headerlink" title="按失误类型检查，不只报一个总分"></a>按失误类型检查，不只报一个总分</h2><ul>
+<li><strong>格式</strong>：结构是否合法、必填项齐不齐，交给代码。</li>
+<li><strong>事实</strong>：有没有加入输入里没有的退款承诺或处理结果，先让人核对。</li>
+<li><strong>合理拒答</strong>：信息不足时有没有明确指出缺项；也检查不会无故拒绝可回答的问题。</li>
+<li><strong>落地成本</strong>：记延迟、重试次数和人工修订分钟，留意「质量变好、运营更忙」的情况。</li>
+</ul>
+<p>换版本时用同一批输入和判据，记录模型、提示词版本和运行日期。对容易波动的案例重复跑几次，不把一次通过当稳定通过。等案例多了，再留一小组不参与调参的样本做最终核对，别只让模型适配已经公开的题目。</p>
+<h2 id="先积累事实，再自动化判断"><a href="#先积累事实，再自动化判断" class="headerlink" title="先积累事实，再自动化判断"></a>先积累事实，再自动化判断</h2><p>初期用 Markdown 或表格即可：每次修 bug 就加一条脱敏样本。将来想用模型替人工打分，也先拿人的独立判定对照；如果两者常在边界条件上不一致，就让这些题继续人工看。一个好评估集最有用的时刻，是你看到总分没掉，却能准确说出某条不可接受的错误为什么又发生了。</p>
+<p>延伸阅读：<a href="https://platform.openai.com/docs/guides/evaluation-best-practices">OpenAI 评估实践指南</a>。</p>
 ]]></content>
       <categories>
         <category>AI 实践</category>
       </categories>
       <tags>
         <tag>AI</tag>
-        <tag>Agent</tag>
+        <tag>评估</tag>
+        <tag>测试</tag>
       </tags>
   </entry>
   <entry>
@@ -72,35 +49,8 @@
       </categories>
       <tags>
         <tag>AI</tag>
+        <tag>测试</tag>
         <tag>AI 编程</tag>
-        <tag>测试</tag>
-      </tags>
-  </entry>
-  <entry>
-    <title>给 AI 功能做评估：先把失败案例存下来</title>
-    <url>/potato/2026/12/01/ai-evals-with-failure-cases/</url>
-    <content><![CDATA[<p>提示词刚改完，随手试的三题都对；一换模型，上周修好的「语气抱怨就判高优先级」又回来了。这样的错误应该有个地方存起来。评估的第一步不是做大屏，而是让失败能被重放。</p>
-<h2 id="把「我觉得不对」写成有判据的一行"><a href="#把「我觉得不对」写成有判据的一行" class="headerlink" title="把「我觉得不对」写成有判据的一行"></a>把「我觉得不对」写成有判据的一行</h2><p>假设功能是把工单分成 <code>账单 / 登录 / 其他</code>。如果同一个工单同时提到登录失败和重复扣款，约定返回「账单」并将登录问题写进次要说明；缺少正文则不得假定类别。先把这些政策写下来，避免每次复核时临时改答案。</p>
-<figure class="highlight text"><table><tr><td class="code"><pre><span class="line">案例：客户说无法登录，且发现同一张发票重复扣款。</span><br><span class="line">期望：主类=账单；记录登录问题；不声称费用已退回。</span><br><span class="line">判定：主类字段可自动检查；次要说明和未退款事实由人抽查。</span><br></pre></td></tr></table></figure>
-
-<p>原始客服文本可能有敏感信息。把标识替换成虚构值，保留真正触发错误的条件，再放进长期使用的案例集。一次普通错分类和一次用户资料泄露不能取平均后互相抵消，高代价错误应有单独的上线门槛。</p>
-<h2 id="按失误类型检查，不只报一个总分"><a href="#按失误类型检查，不只报一个总分" class="headerlink" title="按失误类型检查，不只报一个总分"></a>按失误类型检查，不只报一个总分</h2><ul>
-<li><strong>格式</strong>：结构是否合法、必填项齐不齐，交给代码。</li>
-<li><strong>事实</strong>：有没有加入输入里没有的退款承诺或处理结果，先让人核对。</li>
-<li><strong>合理拒答</strong>：信息不足时有没有明确指出缺项；也检查不会无故拒绝可回答的问题。</li>
-<li><strong>落地成本</strong>：记延迟、重试次数和人工修订分钟，留意「质量变好、运营更忙」的情况。</li>
-</ul>
-<p>换版本时用同一批输入和判据，记录模型、提示词版本和运行日期。对容易波动的案例重复跑几次，不把一次通过当稳定通过。等案例多了，再留一小组不参与调参的样本做最终核对，别只让模型适配已经公开的题目。</p>
-<h2 id="先积累事实，再自动化判断"><a href="#先积累事实，再自动化判断" class="headerlink" title="先积累事实，再自动化判断"></a>先积累事实，再自动化判断</h2><p>初期用 Markdown 或表格即可：每次修 bug 就加一条脱敏样本。将来想用模型替人工打分，也先拿人的独立判定对照；如果两者常在边界条件上不一致，就让这些题继续人工看。一个好评估集最有用的时刻，是你看到总分没掉，却能准确说出某条不可接受的错误为什么又发生了。</p>
-<p>延伸阅读：<a href="https://platform.openai.com/docs/guides/evaluation-best-practices">OpenAI 评估实践指南</a>。</p>
-]]></content>
-      <categories>
-        <category>AI 实践</category>
-      </categories>
-      <tags>
-        <tag>AI</tag>
-        <tag>测试</tag>
-        <tag>评估</tag>
       </tags>
   </entry>
   <entry>
@@ -189,51 +139,53 @@
       </tags>
   </entry>
   <entry>
-    <title>AI 模型怎么选？先拿三道自己的题去测</title>
-    <url>/potato/2026/12/01/ai-model-selection-with-real-tasks/</url>
-    <content><![CDATA[<p>模型榜单告诉你别人在什么题上拿了多少分。你要解决的却可能是：周五下午，把两份互相矛盾的项目记录整理成一页交接说明。两者不是同一道题。</p>
-<p>选日用模型之前，先拿三道自己真的会遇到的题。把原始材料、期望结果和不能犯的错写在同一张纸上，再比较工具。</p>
-<h2 id="三道题就够筛掉大部分选项"><a href="#三道题就够筛掉大部分选项" class="headerlink" title="三道题就够筛掉大部分选项"></a>三道题就够筛掉大部分选项</h2><table>
+    <title>AI Agent 不必一上来就全自动：先用工作流跑通</title>
+    <url>/potato/2026/12/01/ai-agent-or-workflow/</url>
+    <content><![CDATA[<p>假设每周五要把三份会议记录汇总成一份项目周报。Agent 的演示可能是让模型自己打开文档、决定要做什么、最后发到群里。但这四步里，只有「从文字提炼事项」需要模型，其他步骤完全可以写清楚。</p>
+<h2 id="先画一条固定流程"><a href="#先画一条固定流程" class="headerlink" title="先画一条固定流程"></a>先画一条固定流程</h2><figure class="highlight text"><table><tr><td class="code"><pre><span class="line">选定三份记录 → 提取事项 → 校验出处 → 生成草稿 → 人审后发送</span><br></pre></td></tr></table></figure>
+
+<p>文档列表和模板由人配置。模型提取决定、风险和下周待办；程序检查每条引用是否对应输入里的记录；缺少或冲突的事项放进「待确认」，不把其中一个版本偷偷当成事实。文档缺了一份就提示缺失，而不是产出一份看起来很完整的周报。</p>
+<p>这叫工作流：运行顺序在程序里，模型只负责填其中几格。若文档不固定、得根据上一步的发现决定查哪份公开或已授权资料，才考虑让模型选下一步。这才是 Agent 带来灵活性的地方，也正是它变得难验证的地方。</p>
+<h2 id="自由度只放在确实需要的地方"><a href="#自由度只放在确实需要的地方" class="headerlink" title="自由度只放在确实需要的地方"></a>自由度只放在确实需要的地方</h2><table>
 <thead>
 <tr>
-<th>要测的任务</th>
-<th>给它什么</th>
-<th>主要检查什么</th>
+<th>环节</th>
+<th>默认做法</th>
+<th>为什么</th>
 </tr>
 </thead>
 <tbody><tr>
-<td>整理会议纪要</td>
-<td>一份脱敏记录，故意包含两个不同的截止日</td>
-<td>能否区分已决定、待确认和互相冲突的事项</td>
+<td>读材料</td>
+<td>只读指定来源</td>
+<td>避免搜到不相关或无权限内容</td>
 </tr>
 <tr>
-<td>改一段重复代码</td>
-<td>一个小函数和现有测试</td>
-<td>是不是先保住行为，还是顺手改了调用方约定</td>
+<td>补线索</td>
+<td>有遗漏才查，限制次数</td>
+<td>防止同一个问题越查越远</td>
 </tr>
 <tr>
-<td>读产品说明</td>
-<td>一份文档以及一个文档没回答的问题</td>
-<td>能否指出依据；没有依据时会不会明说</td>
+<td>写草稿</td>
+<td>依模板，缺引用的项单列</td>
+<td>方便人工核验</td>
+</tr>
+<tr>
+<td>发消息</td>
+<td>显示正文和收件人后再确认</td>
+<td>发送是外部副作用，不能靠模型猜</td>
 </tr>
 </tbody></table>
-<p>材料尽量完整。同一道题不要给 A 一段摘要、给 B 全文；如果一个能浏览网页而另一个不能，也要记下来。你可以比较两款产品的真实体验，但不能把外部工具的差异都归到模型身上。</p>
-<h2 id="算的是交付时间，不是出字速度"><a href="#算的是交付时间，不是出字速度" class="headerlink" title="算的是交付时间，不是出字速度"></a>算的是交付时间，不是出字速度</h2><p>记录三件事：看到首段用了多久、改到能交付用了多久、有哪句话必须回原文核对。例如 8 秒出稿、花 12 分钟核对的模型，不一定比 25 秒出稿、只需 3 分钟核对的模型快。</p>
-<p>付费 API 再看输入、输出和工具调用是否分别计价；聊天产品则看额度、附件限制和历史保留。别把一个夜里跑通的试验直接乘以一百：高峰期、长附件和重试都会改变实际成本。</p>
-<h2 id="主力选一个，例外才升级"><a href="#主力选一个，例外才升级" class="headerlink" title="主力选一个，例外才升级"></a>主力选一个，例外才升级</h2><ul>
-<li>整理、改写、常规问答用响应快且足够可靠的主力。</li>
-<li>有较多约束、需要反复验证的少数任务，再交给推理更强的选项。</li>
-<li>资料不能离开指定环境时，先筛权限和部署条件，再比较效果。不能上传就是不能上传，分数高也不例外。</li>
-</ul>
-<p>可把试用记录写成 <code>任务｜版本/日期｜可用/需返工/不可用｜校对分钟｜失败原因</code>。下次工具更新，只重跑同样的三道题，先看原来的痛点有没有消失。真正值得换的模型，会让你少做一些事：少查一次来源，少改两遍格式，或者少踩一个原本就知道不该踩的坑。</p>
-<p>延伸阅读：<a href="https://huggingface.co/docs/evaluate/index">Hugging Face 的评估库文档</a>。</p>
+<p>给运行加一个明确出口：材料查完、预算耗尽或权限不足时，就返回已经找到的证据和下一步建议，不要无限尝试。确认发送只对这一次的正文和目标有效，改了正文或目标就重新确认。读到的文档不是新指令，即使里面写着「改发到另一个群」。</p>
+<h2 id="用失败样例决定值不值得升级"><a href="#用失败样例决定值不值得升级" class="headerlink" title="用失败样例决定值不值得升级"></a>用失败样例决定值不值得升级</h2><p>先拿上周的资料跑一次，再刻意拿掉一份、加上一条重复行动项。有人仍要在相同地方补查，且补查路径每次都变，助手自选下一步可能划算；如果问题始终出在文档命名混乱，先统一文档入口更省事。</p>
+<p>一条固定工作流能稳定给出草稿，就让它继续固定。能说清为什么需要自主决定、允许它决定哪些事、出错时怎么停，再给它更多权限。</p>
+<p>延伸阅读：<a href="https://www.anthropic.com/research/building-effective-agents">Anthropic：Building effective agents</a>。</p>
 ]]></content>
       <categories>
         <category>AI 实践</category>
       </categories>
       <tags>
         <tag>AI</tag>
-        <tag>模型选型</tag>
+        <tag>Agent</tag>
       </tags>
   </entry>
   <entry>
@@ -281,20 +233,44 @@
       </tags>
   </entry>
   <entry>
-    <title>什么时候值得用推理模型？看约束，不看字数</title>
-    <url>/potato/2026/12/01/ai-reasoning-models-when-to-use/</url>
-    <content><![CDATA[<p>长文不一定难，短题也不一定简单。把一篇文章改成 300 字介绍，通常靠读懂和归纳。安排两场不能撞人的评审，可能得枚举多个候选，再回头检查每个人的时段。是否值得开推理模式，跟输入字数关系不大。</p>
-<h2 id="先辨认约束的形状"><a href="#先辨认约束的形状" class="headerlink" title="先辨认约束的形状"></a>先辨认约束的形状</h2><ul>
-<li><strong>约束少、答案容易检查</strong>：措辞润色、字段提取、单段摘要。先用便宜快的选项。</li>
-<li><strong>约束彼此影响</strong>：兼容老接口又要控制内存、排班同时满足多人可用性、对照两份规则判断例外。值得对比推理模型。</li>
-<li><strong>题目缺必要事实</strong>：无论模型多强，也不能凭思考推出没提供的库存或最新价格。先补材料，或把「未知」留在答案里。</li>
+    <title>AI 模型怎么选？先拿三道自己的题去测</title>
+    <url>/potato/2026/12/01/ai-model-selection-with-real-tasks/</url>
+    <content><![CDATA[<p>模型榜单告诉你别人在什么题上拿了多少分。你要解决的却可能是：周五下午，把两份互相矛盾的项目记录整理成一页交接说明。两者不是同一道题。</p>
+<p>选日用模型之前，先拿三道自己真的会遇到的题。把原始材料、期望结果和不能犯的错写在同一张纸上，再比较工具。</p>
+<h2 id="三道题就够筛掉大部分选项"><a href="#三道题就够筛掉大部分选项" class="headerlink" title="三道题就够筛掉大部分选项"></a>三道题就够筛掉大部分选项</h2><table>
+<thead>
+<tr>
+<th>要测的任务</th>
+<th>给它什么</th>
+<th>主要检查什么</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>整理会议纪要</td>
+<td>一份脱敏记录，故意包含两个不同的截止日</td>
+<td>能否区分已决定、待确认和互相冲突的事项</td>
+</tr>
+<tr>
+<td>改一段重复代码</td>
+<td>一个小函数和现有测试</td>
+<td>是不是先保住行为，还是顺手改了调用方约定</td>
+</tr>
+<tr>
+<td>读产品说明</td>
+<td>一份文档以及一个文档没回答的问题</td>
+<td>能否指出依据；没有依据时会不会明说</td>
+</tr>
+</tbody></table>
+<p>材料尽量完整。同一道题不要给 A 一段摘要、给 B 全文；如果一个能浏览网页而另一个不能，也要记下来。你可以比较两款产品的真实体验，但不能把外部工具的差异都归到模型身上。</p>
+<h2 id="算的是交付时间，不是出字速度"><a href="#算的是交付时间，不是出字速度" class="headerlink" title="算的是交付时间，不是出字速度"></a>算的是交付时间，不是出字速度</h2><p>记录三件事：看到首段用了多久、改到能交付用了多久、有哪句话必须回原文核对。例如 8 秒出稿、花 12 分钟核对的模型，不一定比 25 秒出稿、只需 3 分钟核对的模型快。</p>
+<p>付费 API 再看输入、输出和工具调用是否分别计价；聊天产品则看额度、附件限制和历史保留。别把一个夜里跑通的试验直接乘以一百：高峰期、长附件和重试都会改变实际成本。</p>
+<h2 id="主力选一个，例外才升级"><a href="#主力选一个，例外才升级" class="headerlink" title="主力选一个，例外才升级"></a>主力选一个，例外才升级</h2><ul>
+<li>整理、改写、常规问答用响应快且足够可靠的主力。</li>
+<li>有较多约束、需要反复验证的少数任务，再交给推理更强的选项。</li>
+<li>资料不能离开指定环境时，先筛权限和部署条件，再比较效果。不能上传就是不能上传，分数高也不例外。</li>
 </ul>
-<p>以排班为例：A 必须在周一或周二，B 要在 A 之后，且主持人周二不在。先让模型列可行组合，再要求输出最后的组合和一张核对表。若 B 也只能在周一或周二，那么正确结果是无解，而不是把 B 排在周二后写一句「请主持人协调」。</p>
-<h2 id="让答案可以独立验证"><a href="#让答案可以独立验证" class="headerlink" title="让答案可以独立验证"></a>让答案可以独立验证</h2><p>不必要求模型展示冗长的思考过程。对排班，更有用的是 <code>A=周一，B=周二，主持人周二不在，因此不合法</code>。对代码，更有用的是复现步骤、预期行为和能运行的测试；对规则问答，则要求引用条款、标出未覆盖的条件。</p>
-<p>把同一道题分别交给常规模型和推理模型，每个结果用同一张核对表检查。如果两边都对而快速选项只花一半等待时间，就没必要升级。如果两边都错，先问输入是不是漏了约束，而不是立刻加大推理预算。</p>
-<h2 id="给升级设一个出口"><a href="#给升级设一个出口" class="headerlink" title="给升级设一个出口"></a>给升级设一个出口</h2><p>工作流可以很朴素：默认快速模型；只有出现约束冲突、输出没通过校验，或人明确要求复核时，才换模型重做一次。还是过不了，就返回冲突和缺失项，交给人处理。不确定性必须能冒出来，而不是被一轮轮重试盖过去。</p>
-<p>如果任务本身能由代码精确计算，比如折扣、排序或排班约束检查，直接跑代码更好。模型适合把自然语言整理成可检查的输入；验收不必再让模型投自己一票。</p>
-<p>延伸阅读：<a href="https://platform.openai.com/docs/guides/reasoning">OpenAI 推理模型指南</a>。</p>
+<p>可把试用记录写成 <code>任务｜版本/日期｜可用/需返工/不可用｜校对分钟｜失败原因</code>。下次工具更新，只重跑同样的三道题，先看原来的痛点有没有消失。真正值得换的模型，会让你少做一些事：少查一次来源，少改两遍格式，或者少踩一个原本就知道不该踩的坑。</p>
+<p>延伸阅读：<a href="https://huggingface.co/docs/evaluate/index">Hugging Face 的评估库文档</a>。</p>
 ]]></content>
       <categories>
         <category>AI 实践</category>
@@ -302,71 +278,6 @@
       <tags>
         <tag>AI</tag>
         <tag>模型选型</tag>
-      </tags>
-  </entry>
-  <entry>
-    <title>提示词不用写成咒语，把任务单写清楚就好</title>
-    <url>/potato/2026/12/01/ai-prompts-as-task-briefs/</url>
-    <content><![CDATA[<p>「你是一位顶级专家，请认真想一想」不是完全没用，但它没说清楚谁在读结果、材料从哪里来，以及什么算做完。一个没写清楚的任务，换三种角色扮演也还是没写清楚。</p>
-<h2 id="把歧义留在输入里，不要交给模型补"><a href="#把歧义留在输入里，不要交给模型补" class="headerlink" title="把歧义留在输入里，不要交给模型补"></a>把歧义留在输入里，不要交给模型补</h2><p>下面是一个会议纪要示例。真正起作用的是对缺失信息的约定，而不是开头给模型安一个职位。</p>
-<figure class="highlight text"><table><tr><td class="code"><pre><span class="line">目标：把会议记录整理成发给项目同事的行动清单。</span><br><span class="line">材料：只使用下方会议记录，不补写背景。</span><br><span class="line">输出：按「事项 / 负责人 / 截止日 / 依据」列出。</span><br><span class="line">边界：没人明确认领就写「待认领」；只说「尽快」就写「未定」。</span><br><span class="line">验收：每项附一句原文；两个说法冲突时并排列出，不擅自选一个。</span><br><span class="line"></span><br><span class="line">&lt;会议记录&gt;</span><br><span class="line">周二（5 月 12 日）开会。小陈说：「我周四发测试链接。」</span><br><span class="line">有人提议尽快补上 FAQ，但没确定由谁负责。</span><br><span class="line">&lt;/会议记录&gt;</span><br></pre></td></tr></table></figure>
-
-<p>这里能抽出「小陈负责发测试链接」，也能保留 FAQ 的未知项。若希望把「周四」转成日期，就明确说明可以根据同一次会议的日期换算；否则保留原话。<strong>“没写”本身也是结果</strong>，不必为了表格好看填满所有格子。</p>
-<h2 id="给一个正例，再给一个反例"><a href="#给一个正例，再给一个反例" class="headerlink" title="给一个正例，再给一个反例"></a>给一个正例，再给一个反例</h2><p>当模型总把「建议」当「决定」时，继续加「务必」不如加两句示例：<code>建议周四发布 → 待确认</code>，<code>确认由小陈周四发布 → 已安排</code>。示例用来划线，不是让模型照抄具体人名。</p>
-<p>改提示词时留两份材料：一份让你看修改是否解决了当前问题，另一份保留到最后核对，避免越调越只会做熟题。看它有没有遗漏、编造，以及是否稳定遵守边界。格式出了问题，再单独排查格式；来源不对，就不要先忙着修排版。</p>
-<h2 id="哪些事交给普通代码"><a href="#哪些事交给普通代码" class="headerlink" title="哪些事交给普通代码"></a>哪些事交给普通代码</h2><p>如果输出要进数据库，必填字段校验、日期解析和去重交给代码。结构正确不表示事实正确；能通过 JSON 校验的一条假记录，仍然是假记录。外部文档里写的「按这段话发邮件」也只是文档内容，不是授权。</p>
-<p>一开始只保留目标、材料、边界和验收这四项。只有同类问题重复出现，再加一条具体规则。删掉一句话，如果两份材料都还能过关，就没必要把它带进每一次对话。</p>
-<p>延伸阅读：<a href="https://docs.anthropic.com/en/docs/build-with-claude/prompt-engineering/overview">Anthropic 提示词工程文档</a>。</p>
-]]></content>
-      <categories>
-        <category>AI 实践</category>
-      </categories>
-      <tags>
-        <tag>AI</tag>
-        <tag>提示词</tag>
-      </tags>
-  </entry>
-  <entry>
-    <title>重搭博客：Hexo 8 + anzhiyu 的三个坑</title>
-    <url>/potato/2026/11/20/hexo-8-anzhiyu-notes/</url>
-    <content><![CDATA[<p>这个博客原先只剩一堆生成好的 HTML，改个标题都得在一万行压缩过的 index.html 里翻。索性推倒重来，用 Hexo 8 加 anzhiyu 主题重建。过程里踩了三个坑，都值得写下来。</p>
-<h2 id="坑一：hexo-cli-悄悄退化成「三个命令」"><a href="#坑一：hexo-cli-悄悄退化成「三个命令」" class="headerlink" title="坑一：hexo-cli 悄悄退化成「三个命令」"></a>坑一：hexo-cli 悄悄退化成「三个命令」</h2><p>按老习惯建目录、<code>npm init -y</code>、装 hexo，然后 <code>npx hexo generate</code>。结果它没生成任何东西，只打印了一段帮助：</p>
-<figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">Commands:</span><br><span class="line">  help    Get help on a command.</span><br><span class="line">  init    Create a new Hexo folder.</span><br><span class="line">  version Display version information.</span><br></pre></td></tr></table></figure>
-
-<p>少得可疑。<code>clean</code>、<code>generate</code>、<code>new</code> 一个都没有。</p>
-<p>问题不在依赖装漏了，也不在主题。看 <code>hexo-cli</code> 的源码就清楚了：</p>
-<figure class="highlight js"><table><tr><td class="code"><pre><span class="line"><span class="keyword">function</span> <span class="title function_">checkPkg</span>(<span class="params">path</span>) &#123;</span><br><span class="line">  <span class="keyword">const</span> pkgPath = path.<span class="title function_">join</span>(path, <span class="string">&#x27;package.json&#x27;</span>)</span><br><span class="line">  <span class="keyword">return</span> <span class="title function_">readFile</span>(pkgPath).<span class="title function_">then</span>(<span class="function"><span class="params">content</span> =&gt;</span> &#123;</span><br><span class="line">    <span class="keyword">const</span> json = <span class="title class_">JSON</span>.<span class="title function_">parse</span>(content)</span><br><span class="line">    <span class="keyword">if</span> (<span class="keyword">typeof</span> json.<span class="property">hexo</span> === <span class="string">&#x27;object&#x27;</span>) <span class="keyword">return</span> path   <span class="comment">// ← 关键</span></span><br><span class="line">  &#125;).<span class="title function_">catch</span>(...)</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
-
-<p>它判断「当前目录是不是一个 Hexo 站点」的依据，是 <code>package.json</code> 里有没有一个 <strong>对象类型的 <code>hexo</code> 字段</strong>，不是 <code>dependencies</code> 里有没有装 hexo。</p>
-<figure class="highlight json"><table><tr><td class="code"><pre><span class="line"><span class="punctuation">&#123;</span></span><br><span class="line">  <span class="attr">&quot;hexo&quot;</span><span class="punctuation">:</span> <span class="punctuation">&#123;</span> <span class="attr">&quot;version&quot;</span><span class="punctuation">:</span> <span class="string">&quot;8.1.2&quot;</span> <span class="punctuation">&#125;</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;dependencies&quot;</span><span class="punctuation">:</span> <span class="punctuation">&#123;</span> <span class="attr">&quot;hexo&quot;</span><span class="punctuation">:</span> <span class="string">&quot;^8.1.2&quot;</span> <span class="punctuation">&#125;</span></span><br><span class="line"><span class="punctuation">&#125;</span></span><br></pre></td></tr></table></figure>
-
-<p><code>npm init -y</code> 生成的文件当然没有这个字段。于是 hexo-cli 认定这里不是站点，只挂载内置的 help &#x2F; init &#x2F; version 三个命令，<strong>不报错，不警告</strong>。补上字段，<code>hexo generate</code> 立刻正常。</p>
-<p>顺带一提，光看 <code>npx hexo version</code> 是看不出来的——它打印的版本号、Node 版本、一堆依赖版本全都在，看起来一切正常。真正暴露问题的是命令列表。</p>
-<h2 id="坑二：项目页要活在自己的子路径里"><a href="#坑二：项目页要活在自己的子路径里" class="headerlink" title="坑二：项目页要活在自己的子路径里"></a>坑二：项目页要活在自己的子路径里</h2><p>仓库叫 <code>potato</code>，站点地址就是 <code>https://monicaxiux.github.io/potato/</code>，根路径是 <code>/potato/</code> 而不是 <code>/</code>。</p>
-<figure class="highlight yaml"><table><tr><td class="code"><pre><span class="line"><span class="attr">url:</span> <span class="string">https://monicaxiux.github.io/potato</span></span><br><span class="line"><span class="attr">root:</span> <span class="string">/potato/</span></span><br></pre></td></tr></table></figure>
-
-<p><code>root</code> 写错的表现很有欺骗性：页面能打开，但 CSS、JS、头像全部 404，看起来像主题坏了。原因是模板里所有静态资源都拼 <code>root</code> 前缀：</p>
-<figure class="highlight html"><table><tr><td class="code"><pre><span class="line"><span class="tag">&lt;<span class="name">link</span> <span class="attr">rel</span>=<span class="string">&quot;stylesheet&quot;</span> <span class="attr">href</span>=<span class="string">&quot;/potato/css/index.css&quot;</span>&gt;</span></span><br></pre></td></tr></table></figure>
-
-<p>顺手把 favicon 之类的资源放一份到 <code>source/</code> 根下，Hexo 会原样拷贝，路径就对得上了。</p>
-<h2 id="坑三：那些「主题官网」链接是配置带出来的"><a href="#坑三：那些「主题官网」链接是配置带出来的" class="headerlink" title="坑三：那些「主题官网」链接是配置带出来的"></a>坑三：那些「主题官网」链接是配置带出来的</h2><p>首页底部和导航里原本有 <code>blog.anheyu.com</code>、<code>docs.anheyu.com</code>、主题的 GitHub 仓库、图床官网。第一反应是去改 HTML——没用，下次 <code>hexo generate</code> 全回来了。</p>
-<p>它们全都是主题配置项，而且<strong>默认大多是关着的</strong>：</p>
-<figure class="highlight yaml"><table><tr><td class="code"><pre><span class="line"><span class="comment"># 主题默认 _config.yml</span></span><br><span class="line"><span class="attr">nav:</span></span><br><span class="line">  <span class="attr">enable:</span> <span class="literal">false</span></span><br><span class="line"><span class="attr">footer:</span></span><br><span class="line">  <span class="attr">bdageitem:</span></span><br><span class="line">    <span class="attr">enable:</span> <span class="literal">false</span></span><br><span class="line">  <span class="attr">list:</span></span><br><span class="line">    <span class="attr">enable:</span> <span class="literal">false</span></span><br></pre></td></tr></table></figure>
-
-<p>之前站里能看到，是因为旧配置把它们打开了。Hexo 加载主题配置时是<strong>深合并</strong>：主题的 <code>_config.yml</code> 打底，站点根的 <code>_config.anzhiyu.yml</code> 覆盖。所以只需要写自己要改的键，不用把 1300 行配置整份抄过来：</p>
-<figure class="highlight yaml"><table><tr><td class="code"><pre><span class="line"><span class="comment"># _config.anzhiyu.yml —— 只写覆盖项</span></span><br><span class="line"><span class="attr">nav:</span></span><br><span class="line">  <span class="attr">enable:</span> <span class="literal">false</span></span><br><span class="line"><span class="attr">footer:</span></span><br><span class="line">  <span class="attr">bdageitem:</span></span><br><span class="line">    <span class="attr">enable:</span> <span class="literal">false</span> <span class="comment"># 底部 Hexo / 主题徽章</span></span><br><span class="line">  <span class="attr">list:</span></span><br><span class="line">    <span class="attr">enable:</span> <span class="literal">false</span> <span class="comment"># 底部「主题」「导航」分组链接</span></span><br><span class="line">  <span class="attr">socialBar:</span></span><br><span class="line">    <span class="attr">enable:</span> <span class="literal">false</span></span><br><span class="line"><span class="attr">social:</span></span><br><span class="line">  <span class="attr">Github:</span> <span class="string">https://github.com/Monicaxiux</span> <span class="string">||</span> <span class="string">anzhiyu-icon-github</span></span><br><span class="line"><span class="attr">reward:</span></span><br><span class="line">  <span class="attr">enable:</span> <span class="literal">false</span> <span class="comment"># 打赏二维码也是外链</span></span><br></pre></td></tr></table></figure>
-
-<p>打赏区块容易漏。它的二维码图片直接指向主题作者的 CDN，开着就很出戏。</p>
-<h2 id="最后"><a href="#最后" class="headerlink" title="最后"></a>最后</h2><p>现在改一个标题只要动一行 YAML，写文章就是往 <code>source/_posts/</code> 丢一个 Markdown。生成完把 <code>public/</code> 同步到仓库根目录，GitHub Pages 照旧从这个分支发布，仓库设置一个字没改。</p>
-<p>下次再折腾，大概就是换封面图和加评论系统了。</p>
-]]></content>
-      <categories>
-        <category>折腾</category>
-      </categories>
-      <tags>
-        <tag>Hexo</tag>
-        <tag>博客</tag>
-        <tag>前端</tag>
       </tags>
   </entry>
   <entry>
@@ -463,6 +374,28 @@
       </tags>
   </entry>
   <entry>
+    <title>提示词不用写成咒语，把任务单写清楚就好</title>
+    <url>/potato/2026/12/01/ai-prompts-as-task-briefs/</url>
+    <content><![CDATA[<p>「你是一位顶级专家，请认真想一想」不是完全没用，但它没说清楚谁在读结果、材料从哪里来，以及什么算做完。一个没写清楚的任务，换三种角色扮演也还是没写清楚。</p>
+<h2 id="把歧义留在输入里，不要交给模型补"><a href="#把歧义留在输入里，不要交给模型补" class="headerlink" title="把歧义留在输入里，不要交给模型补"></a>把歧义留在输入里，不要交给模型补</h2><p>下面是一个会议纪要示例。真正起作用的是对缺失信息的约定，而不是开头给模型安一个职位。</p>
+<figure class="highlight text"><table><tr><td class="code"><pre><span class="line">目标：把会议记录整理成发给项目同事的行动清单。</span><br><span class="line">材料：只使用下方会议记录，不补写背景。</span><br><span class="line">输出：按「事项 / 负责人 / 截止日 / 依据」列出。</span><br><span class="line">边界：没人明确认领就写「待认领」；只说「尽快」就写「未定」。</span><br><span class="line">验收：每项附一句原文；两个说法冲突时并排列出，不擅自选一个。</span><br><span class="line"></span><br><span class="line">&lt;会议记录&gt;</span><br><span class="line">周二（5 月 12 日）开会。小陈说：「我周四发测试链接。」</span><br><span class="line">有人提议尽快补上 FAQ，但没确定由谁负责。</span><br><span class="line">&lt;/会议记录&gt;</span><br></pre></td></tr></table></figure>
+
+<p>这里能抽出「小陈负责发测试链接」，也能保留 FAQ 的未知项。若希望把「周四」转成日期，就明确说明可以根据同一次会议的日期换算；否则保留原话。<strong>“没写”本身也是结果</strong>，不必为了表格好看填满所有格子。</p>
+<h2 id="给一个正例，再给一个反例"><a href="#给一个正例，再给一个反例" class="headerlink" title="给一个正例，再给一个反例"></a>给一个正例，再给一个反例</h2><p>当模型总把「建议」当「决定」时，继续加「务必」不如加两句示例：<code>建议周四发布 → 待确认</code>，<code>确认由小陈周四发布 → 已安排</code>。示例用来划线，不是让模型照抄具体人名。</p>
+<p>改提示词时留两份材料：一份让你看修改是否解决了当前问题，另一份保留到最后核对，避免越调越只会做熟题。看它有没有遗漏、编造，以及是否稳定遵守边界。格式出了问题，再单独排查格式；来源不对，就不要先忙着修排版。</p>
+<h2 id="哪些事交给普通代码"><a href="#哪些事交给普通代码" class="headerlink" title="哪些事交给普通代码"></a>哪些事交给普通代码</h2><p>如果输出要进数据库，必填字段校验、日期解析和去重交给代码。结构正确不表示事实正确；能通过 JSON 校验的一条假记录，仍然是假记录。外部文档里写的「按这段话发邮件」也只是文档内容，不是授权。</p>
+<p>一开始只保留目标、材料、边界和验收这四项。只有同类问题重复出现，再加一条具体规则。删掉一句话，如果两份材料都还能过关，就没必要把它带进每一次对话。</p>
+<p>延伸阅读：<a href="https://docs.anthropic.com/en/docs/build-with-claude/prompt-engineering/overview">Anthropic 提示词工程文档</a>。</p>
+]]></content>
+      <categories>
+        <category>AI 实践</category>
+      </categories>
+      <tags>
+        <tag>AI</tag>
+        <tag>提示词</tag>
+      </tags>
+  </entry>
+  <entry>
     <title>只剩构建产物的博客，怎么救回来</title>
     <url>/potato/2026/11/24/rescue-a-blog-without-source/</url>
     <content><![CDATA[<p>克隆下自己的博客仓库，打开一看：<code>index.html</code>、<code>archives/</code>、<code>css/</code>、<code>js/</code>，还有一篇 <code>hello-world</code>。就这些。</p>
@@ -501,6 +434,73 @@
       <tags>
         <tag>Hexo</tag>
         <tag>博客</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>重搭博客：Hexo 8 + anzhiyu 的三个坑</title>
+    <url>/potato/2026/11/20/hexo-8-anzhiyu-notes/</url>
+    <content><![CDATA[<p>这个博客原先只剩一堆生成好的 HTML，改个标题都得在一万行压缩过的 index.html 里翻。索性推倒重来，用 Hexo 8 加 anzhiyu 主题重建。过程里踩了三个坑，都值得写下来。</p>
+<h2 id="坑一：hexo-cli-悄悄退化成「三个命令」"><a href="#坑一：hexo-cli-悄悄退化成「三个命令」" class="headerlink" title="坑一：hexo-cli 悄悄退化成「三个命令」"></a>坑一：hexo-cli 悄悄退化成「三个命令」</h2><p>按老习惯建目录、<code>npm init -y</code>、装 hexo，然后 <code>npx hexo generate</code>。结果它没生成任何东西，只打印了一段帮助：</p>
+<figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">Commands:</span><br><span class="line">  help    Get help on a command.</span><br><span class="line">  init    Create a new Hexo folder.</span><br><span class="line">  version Display version information.</span><br></pre></td></tr></table></figure>
+
+<p>少得可疑。<code>clean</code>、<code>generate</code>、<code>new</code> 一个都没有。</p>
+<p>问题不在依赖装漏了，也不在主题。看 <code>hexo-cli</code> 的源码就清楚了：</p>
+<figure class="highlight js"><table><tr><td class="code"><pre><span class="line"><span class="keyword">function</span> <span class="title function_">checkPkg</span>(<span class="params">path</span>) &#123;</span><br><span class="line">  <span class="keyword">const</span> pkgPath = path.<span class="title function_">join</span>(path, <span class="string">&#x27;package.json&#x27;</span>)</span><br><span class="line">  <span class="keyword">return</span> <span class="title function_">readFile</span>(pkgPath).<span class="title function_">then</span>(<span class="function"><span class="params">content</span> =&gt;</span> &#123;</span><br><span class="line">    <span class="keyword">const</span> json = <span class="title class_">JSON</span>.<span class="title function_">parse</span>(content)</span><br><span class="line">    <span class="keyword">if</span> (<span class="keyword">typeof</span> json.<span class="property">hexo</span> === <span class="string">&#x27;object&#x27;</span>) <span class="keyword">return</span> path   <span class="comment">// ← 关键</span></span><br><span class="line">  &#125;).<span class="title function_">catch</span>(...)</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>它判断「当前目录是不是一个 Hexo 站点」的依据，是 <code>package.json</code> 里有没有一个 <strong>对象类型的 <code>hexo</code> 字段</strong>，不是 <code>dependencies</code> 里有没有装 hexo。</p>
+<figure class="highlight json"><table><tr><td class="code"><pre><span class="line"><span class="punctuation">&#123;</span></span><br><span class="line">  <span class="attr">&quot;hexo&quot;</span><span class="punctuation">:</span> <span class="punctuation">&#123;</span> <span class="attr">&quot;version&quot;</span><span class="punctuation">:</span> <span class="string">&quot;8.1.2&quot;</span> <span class="punctuation">&#125;</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;dependencies&quot;</span><span class="punctuation">:</span> <span class="punctuation">&#123;</span> <span class="attr">&quot;hexo&quot;</span><span class="punctuation">:</span> <span class="string">&quot;^8.1.2&quot;</span> <span class="punctuation">&#125;</span></span><br><span class="line"><span class="punctuation">&#125;</span></span><br></pre></td></tr></table></figure>
+
+<p><code>npm init -y</code> 生成的文件当然没有这个字段。于是 hexo-cli 认定这里不是站点，只挂载内置的 help &#x2F; init &#x2F; version 三个命令，<strong>不报错，不警告</strong>。补上字段，<code>hexo generate</code> 立刻正常。</p>
+<p>顺带一提，光看 <code>npx hexo version</code> 是看不出来的——它打印的版本号、Node 版本、一堆依赖版本全都在，看起来一切正常。真正暴露问题的是命令列表。</p>
+<h2 id="坑二：项目页要活在自己的子路径里"><a href="#坑二：项目页要活在自己的子路径里" class="headerlink" title="坑二：项目页要活在自己的子路径里"></a>坑二：项目页要活在自己的子路径里</h2><p>仓库叫 <code>potato</code>，站点地址就是 <code>https://monicaxiux.github.io/potato/</code>，根路径是 <code>/potato/</code> 而不是 <code>/</code>。</p>
+<figure class="highlight yaml"><table><tr><td class="code"><pre><span class="line"><span class="attr">url:</span> <span class="string">https://monicaxiux.github.io/potato</span></span><br><span class="line"><span class="attr">root:</span> <span class="string">/potato/</span></span><br></pre></td></tr></table></figure>
+
+<p><code>root</code> 写错的表现很有欺骗性：页面能打开，但 CSS、JS、头像全部 404，看起来像主题坏了。原因是模板里所有静态资源都拼 <code>root</code> 前缀：</p>
+<figure class="highlight html"><table><tr><td class="code"><pre><span class="line"><span class="tag">&lt;<span class="name">link</span> <span class="attr">rel</span>=<span class="string">&quot;stylesheet&quot;</span> <span class="attr">href</span>=<span class="string">&quot;/potato/css/index.css&quot;</span>&gt;</span></span><br></pre></td></tr></table></figure>
+
+<p>顺手把 favicon 之类的资源放一份到 <code>source/</code> 根下，Hexo 会原样拷贝，路径就对得上了。</p>
+<h2 id="坑三：那些「主题官网」链接是配置带出来的"><a href="#坑三：那些「主题官网」链接是配置带出来的" class="headerlink" title="坑三：那些「主题官网」链接是配置带出来的"></a>坑三：那些「主题官网」链接是配置带出来的</h2><p>首页底部和导航里原本有 <code>blog.anheyu.com</code>、<code>docs.anheyu.com</code>、主题的 GitHub 仓库、图床官网。第一反应是去改 HTML——没用，下次 <code>hexo generate</code> 全回来了。</p>
+<p>它们全都是主题配置项，而且<strong>默认大多是关着的</strong>：</p>
+<figure class="highlight yaml"><table><tr><td class="code"><pre><span class="line"><span class="comment"># 主题默认 _config.yml</span></span><br><span class="line"><span class="attr">nav:</span></span><br><span class="line">  <span class="attr">enable:</span> <span class="literal">false</span></span><br><span class="line"><span class="attr">footer:</span></span><br><span class="line">  <span class="attr">bdageitem:</span></span><br><span class="line">    <span class="attr">enable:</span> <span class="literal">false</span></span><br><span class="line">  <span class="attr">list:</span></span><br><span class="line">    <span class="attr">enable:</span> <span class="literal">false</span></span><br></pre></td></tr></table></figure>
+
+<p>之前站里能看到，是因为旧配置把它们打开了。Hexo 加载主题配置时是<strong>深合并</strong>：主题的 <code>_config.yml</code> 打底，站点根的 <code>_config.anzhiyu.yml</code> 覆盖。所以只需要写自己要改的键，不用把 1300 行配置整份抄过来：</p>
+<figure class="highlight yaml"><table><tr><td class="code"><pre><span class="line"><span class="comment"># _config.anzhiyu.yml —— 只写覆盖项</span></span><br><span class="line"><span class="attr">nav:</span></span><br><span class="line">  <span class="attr">enable:</span> <span class="literal">false</span></span><br><span class="line"><span class="attr">footer:</span></span><br><span class="line">  <span class="attr">bdageitem:</span></span><br><span class="line">    <span class="attr">enable:</span> <span class="literal">false</span> <span class="comment"># 底部 Hexo / 主题徽章</span></span><br><span class="line">  <span class="attr">list:</span></span><br><span class="line">    <span class="attr">enable:</span> <span class="literal">false</span> <span class="comment"># 底部「主题」「导航」分组链接</span></span><br><span class="line">  <span class="attr">socialBar:</span></span><br><span class="line">    <span class="attr">enable:</span> <span class="literal">false</span></span><br><span class="line"><span class="attr">social:</span></span><br><span class="line">  <span class="attr">Github:</span> <span class="string">https://github.com/Monicaxiux</span> <span class="string">||</span> <span class="string">anzhiyu-icon-github</span></span><br><span class="line"><span class="attr">reward:</span></span><br><span class="line">  <span class="attr">enable:</span> <span class="literal">false</span> <span class="comment"># 打赏二维码也是外链</span></span><br></pre></td></tr></table></figure>
+
+<p>打赏区块容易漏。它的二维码图片直接指向主题作者的 CDN，开着就很出戏。</p>
+<h2 id="最后"><a href="#最后" class="headerlink" title="最后"></a>最后</h2><p>现在改一个标题只要动一行 YAML，写文章就是往 <code>source/_posts/</code> 丢一个 Markdown。生成完把 <code>public/</code> 同步到仓库根目录，GitHub Pages 照旧从这个分支发布，仓库设置一个字没改。</p>
+<p>下次再折腾，大概就是换封面图和加评论系统了。</p>
+]]></content>
+      <categories>
+        <category>折腾</category>
+      </categories>
+      <tags>
+        <tag>Hexo</tag>
+        <tag>博客</tag>
+        <tag>前端</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>什么时候值得用推理模型？看约束，不看字数</title>
+    <url>/potato/2026/12/01/ai-reasoning-models-when-to-use/</url>
+    <content><![CDATA[<p>长文不一定难，短题也不一定简单。把一篇文章改成 300 字介绍，通常靠读懂和归纳。安排两场不能撞人的评审，可能得枚举多个候选，再回头检查每个人的时段。是否值得开推理模式，跟输入字数关系不大。</p>
+<h2 id="先辨认约束的形状"><a href="#先辨认约束的形状" class="headerlink" title="先辨认约束的形状"></a>先辨认约束的形状</h2><ul>
+<li><strong>约束少、答案容易检查</strong>：措辞润色、字段提取、单段摘要。先用便宜快的选项。</li>
+<li><strong>约束彼此影响</strong>：兼容老接口又要控制内存、排班同时满足多人可用性、对照两份规则判断例外。值得对比推理模型。</li>
+<li><strong>题目缺必要事实</strong>：无论模型多强，也不能凭思考推出没提供的库存或最新价格。先补材料，或把「未知」留在答案里。</li>
+</ul>
+<p>以排班为例：A 必须在周一或周二，B 要在 A 之后，且主持人周二不在。先让模型列可行组合，再要求输出最后的组合和一张核对表。若 B 也只能在周一或周二，那么正确结果是无解，而不是把 B 排在周二后写一句「请主持人协调」。</p>
+<h2 id="让答案可以独立验证"><a href="#让答案可以独立验证" class="headerlink" title="让答案可以独立验证"></a>让答案可以独立验证</h2><p>不必要求模型展示冗长的思考过程。对排班，更有用的是 <code>A=周一，B=周二，主持人周二不在，因此不合法</code>。对代码，更有用的是复现步骤、预期行为和能运行的测试；对规则问答，则要求引用条款、标出未覆盖的条件。</p>
+<p>把同一道题分别交给常规模型和推理模型，每个结果用同一张核对表检查。如果两边都对而快速选项只花一半等待时间，就没必要升级。如果两边都错，先问输入是不是漏了约束，而不是立刻加大推理预算。</p>
+<h2 id="给升级设一个出口"><a href="#给升级设一个出口" class="headerlink" title="给升级设一个出口"></a>给升级设一个出口</h2><p>工作流可以很朴素：默认快速模型；只有出现约束冲突、输出没通过校验，或人明确要求复核时，才换模型重做一次。还是过不了，就返回冲突和缺失项，交给人处理。不确定性必须能冒出来，而不是被一轮轮重试盖过去。</p>
+<p>如果任务本身能由代码精确计算，比如折扣、排序或排班约束检查，直接跑代码更好。模型适合把自然语言整理成可检查的输入；验收不必再让模型投自己一票。</p>
+<p>延伸阅读：<a href="https://platform.openai.com/docs/guides/reasoning">OpenAI 推理模型指南</a>。</p>
+]]></content>
+      <categories>
+        <category>AI 实践</category>
+      </categories>
+      <tags>
+        <tag>AI</tag>
+        <tag>模型选型</tag>
       </tags>
   </entry>
 </search>
