@@ -1,7 +1,7 @@
 import { getRelativeLocaleUrl } from 'astro:i18n'
 import rss from '@astrojs/rss'
 import type { APIContext } from 'astro'
-import { config } from '../config'
+import { basePath, config } from '../config'
 import { defaultLang } from '../i18n'
 import { entrySlug, getBlogPosts } from '../lib/content'
 import { localizedText, siteDescription } from '../lib/site'
@@ -20,7 +20,7 @@ export async function GET(context: APIContext) {
   return rss({
     title: localizedText(config.title, defaultLang),
     description: siteDescription(defaultLang),
-    site: context.site,
+    site: new URL(basePath, context.site),
     items: posts.map((post) => {
       const locale = post.id.slice(0, post.id.indexOf('/'))
       return {
