@@ -55,6 +55,25 @@
   transition: box-shadow 0.2s ease;
 }
 
+/* 与整页一致的 6% 噪点，避免吸顶条成为一块纯色。 */
+.site-top::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image: url("../assets/noise.png");
+  background-size: 128px 128px;
+  background-repeat: repeat;
+  opacity: 0.06;
+}
+
+.site-top > header,
+.site-top > nav {
+  position: relative;
+  z-index: 1;
+}
+
 .dark .site-top {
   background-color: var(--color-page-dark);
 }
