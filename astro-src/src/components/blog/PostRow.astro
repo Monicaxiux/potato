@@ -35,7 +35,7 @@ const dateLabel = dateFormat.replace(
 <a href={href} class="flex visited:text-visited">
   <p
     class:list={[
-      'flex shrink-0 truncate text-muted dark:text-faint',
+      'flex shrink-0 truncate text-muted dark:text-faint max-sm:hidden',
       dateWidth,
     ]}
   >
@@ -48,8 +48,8 @@ const dateLabel = dateFormat.replace(
       {dateLabel}
     </time>
   </p>
-  <div class="relative w-fit max-w-full">
-    <p class="w-fit max-w-full text-lg hover:underline">
+  <div class="relative min-w-0 flex-1">
+    <p class="w-fit max-w-full text-base text-pretty hover:underline sm:text-lg">
       <span
         class="inline-block max-w-full"
         transition:name={`post-${lang}-${slug}`}
