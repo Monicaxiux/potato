@@ -29,7 +29,7 @@ export const config = {
   },
   blog: {
     // A positive integer, or 'all' to show every post.
-    perPage: 10,
+    perPage: 7,
   } satisfies { perPage: number | 'all' },
   // Excalifont for Latin. Xiaolai, slightly larger, for other scripts.
   handwriting: true,
