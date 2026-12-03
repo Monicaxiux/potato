@@ -46,6 +46,55 @@
   background-repeat: repeat;
 }
 
+/* 顶部标题与导航：滚动后吸顶，并收紧上下留白。 */
+.site-top {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background-color: var(--color-page);
+  transition: box-shadow 0.2s ease;
+}
+
+.dark .site-top {
+  background-color: var(--color-page-dark);
+}
+
+.site-top header,
+.site-top nav {
+  transition:
+    padding 0.2s ease,
+    margin 0.2s ease;
+}
+
+.site-top.is-stuck {
+  box-shadow: inset 0 -1px 0 var(--color-line);
+}
+
+.dark .site-top.is-stuck {
+  box-shadow: inset 0 -1px 0 var(--color-line-dark);
+}
+
+.site-top.is-stuck header {
+  padding-top: 0.75rem;
+}
+
+.site-top.is-stuck nav {
+  margin-block: 0.75rem;
+}
+
+/* 吸顶头部会遮住锚点目标，给标题留出滚动余量。 */
+article :is(h2, h3, h4)[id] {
+  scroll-margin-top: 7rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-top,
+  .site-top header,
+  .site-top nav {
+    transition: none;
+  }
+}
+
 .code-block {
   position: relative;
 }

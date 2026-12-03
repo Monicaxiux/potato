@@ -115,13 +115,53 @@ const canonical =
     ></div>
     <div class="relative z-2 flex w-full max-w-3xl min-w-0 flex-col">
       <main id="content" tabindex="-1" class="min-w-0">
-        <SiteHeader />
-        <PrimaryNav />
+        <div
+          data-site-sentinel
+          aria-hidden="true"
+          class="h-px w-full"
+        >
+        </div>
+        <div
+          class="site-top -mx-6 px-6 md:mx-0 md:px-0"
+          data-site-top
+        >
+          <SiteHeader />
+          <PrimaryNav />
+        </div>
         <slot />
       </main>
       <SiteFooter />
     </div>
     <ImageViewer />
     <CodeCopy />
+    <script is:inline>
+      function markStuck() {
+        const top = document.querySelector('[data-site-top]')
+        if (!(top instanceof HTMLElement)) return
+        top.classList.toggle('is-stuck', window.scrollY > 8)
+      }
+
+      function watchTop() {
+        markStuck()
+        const top = document.querySelector('[data-site-top]')
+        const sentinel = document.querySelector('[data-site-sentinel]')
+        if (
+          !(top instanceof HTMLElement) ||
+          !(sentinel instanceof HTMLElement) ||
+          top.dataset.stuckBound ||
+          !('IntersectionObserver' in window)
+        ) {
+          return
+        }
+        top.dataset.stuckBound = 'true'
+        new IntersectionObserver(([entry]) => {
+          top.classList.toggle('is-stuck', !entry.isIntersecting)
+        }).observe(sentinel)
+      }
+
+      watchTop()
+      document.addEventListener('astro:page-load', watchTop)
+      window.addEventListener('scroll', markStuck, { passive: true })
+    </script>
   </body>
 </html>
