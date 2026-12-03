@@ -1,0 +1,6 @@
+<!doctype html><meta charset="utf-8"><style>body{margin:0}iframe{display:block;border:0;height:650px}</style><body>
+<iframe id="a" src="/potato/" width="375"></iframe><iframe id="b" src="/potato/" width="520"></iframe><iframe id="c" src="/potato/" width="700"></iframe>
+<script>
+function measure(id){const f=document.getElementById(id),d=f.contentDocument,w=f.contentWindow;const dates=[...d.querySelectorAll('a time')].filter(t=>t.offsetParent!==null).map(t=>t.textContent.trim());const ps=[...d.querySelectorAll('a.flex p.w-fit')];const lines=ps.map(p=>{const lh=parseFloat(w.getComputedStyle(p).lineHeight);return Math.round(p.getBoundingClientRect().height/lh)});return id+': sw='+d.documentElement.scrollWidth+' cw='+d.documentElement.clientWidth+' dates='+dates.slice(0,2).join('|')+' n='+dates.length+' lines='+lines.join('')}
+setTimeout(()=>{document.title=[measure('a'),measure('b'),measure('c')].join(' || ')},1500);
+</script>
