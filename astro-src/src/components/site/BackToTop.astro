@@ -1,5 +1,4 @@
 ---
-import ArrowUp from '@lucide/astro/icons/arrow-up'
 import { useTranslations } from '../../i18n'
 import { localeFromParam } from '../../lib/content'
 
@@ -13,8 +12,7 @@ const t = useTranslations(localeFromParam(Astro.currentLocale))
   aria-label={t('post.backToTop')}
   title={t('post.backToTop')}
 >
-  <span>{t('post.toTop')}</span>
-  <ArrowUp size={14} aria-hidden="true" />
+  {t('post.toTop')}
 </button>
 
 <script>
