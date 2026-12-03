@@ -1,13 +1,15 @@
 {
-  "name": "astro-air",
+  "name": "potato-blog",
   "type": "module",
-  "version": "0.0.1",
+  "version": "1.0.0",
   "license": "GPL-3.0-only",
   "engines": {
     "bun": ">=1.4.4"
   },
   "scripts": {
+    "predev": "bun tools/translate-zh-tw.mjs",
     "dev": "astro dev",
+    "prebuild": "bun tools/translate-zh-tw.mjs",
     "build": "astro build",
     "preview": "astro preview",
     "astro": "astro",
@@ -33,6 +35,7 @@
     "@types/bun": "1.4.5",
     "czg": "1.14.0",
     "lefthook": "2.2.4",
+    "opencc-js": "^1.4.2",
     "tailwindcss": "^4.3.5"
   },
   "packageManager": "bun@1.4.4",
