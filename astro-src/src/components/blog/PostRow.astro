@@ -30,6 +30,7 @@ const dateLabel = dateFormat.replace(
   /YYYY|MM|DD/g,
   (match) => tokens[match] ?? match,
 )
+const shortLabel = `${tokens.MM}-${tokens.DD}`
 ---
 
 <a href={href} class="flex visited:text-visited">
@@ -47,6 +48,13 @@ const dateLabel = dateFormat.replace(
     >
       {dateLabel}
     </time>
+  </p>
+  <p
+    class="me-2 hidden w-14 shrink-0 truncate text-muted min-[480px]:flex sm:hidden dark:text-faint"
+  >
+    <time datetime={date.toISOString().slice(0, 10)} class="inline-block w-fit"
+      >{shortLabel}</time
+    >
   </p>
   <div class="relative min-w-0 flex-1">
     <p class="w-fit max-w-full text-base text-pretty hover:underline sm:text-lg">
