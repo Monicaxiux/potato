@@ -53,13 +53,18 @@
     )
   }
 
+  // 文章正文页不参与左右滑动切换，避免阅读时误触。
+  function swipeDisabled() {
+    return document.getElementById('post-content') !== null
+  }
+
   let start: { x: number; y: number; time: number } | null = null
 
   document.addEventListener(
     'touchstart',
     (event) => {
       start = null
-      if (event.touches.length !== 1) return
+      if (event.touches.length !== 1 || swipeDisabled()) return
       const touch = event.touches[0]
       // 避开 iOS 左缘返回手势与 Android 双侧边缘导航。
       if (
