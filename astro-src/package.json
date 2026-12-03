@@ -11,6 +11,7 @@
     "dev": "astro dev",
     "prebuild": "bun tools/translate-zh-tw.mjs",
     "build": "astro build",
+    "postbuild": "bun tools/legacy-urls.mjs",
     "preview": "astro preview",
     "astro": "astro",
     "lint": "biome check",
