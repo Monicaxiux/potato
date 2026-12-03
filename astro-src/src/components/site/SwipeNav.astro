@@ -1,0 +1,103 @@
+---
+// 移动端左右滑动切换顶部页签：读取已渲染的导航，避免重复维护一份链接。
+---
+
+<script>
+  const SWIPE_DISTANCE = 60
+  const MAX_DURATION = 700
+  const EDGE_GUARD = 32
+
+  function normalize(path: string) {
+    return path.replace(/\/+$/, '') || '/'
+  }
+
+  function currentTabIndex(anchors: HTMLAnchorElement[]) {
+    const path = normalize(location.pathname)
+    let exact = -1
+    anchors.forEach((anchor, index) => {
+      try {
+        if (normalize(new URL(anchor.href).pathname) === path) exact = index
+      } catch {
+        // 解析失败的链接直接忽略。
+      }
+    })
+    if (exact !== -1) return exact
+
+    const find = (suffix: string) =>
+      anchors.findIndex((anchor) => {
+        try {
+          return normalize(new URL(anchor.href).pathname).endsWith(suffix)
+        } catch {
+          return false
+        }
+      })
+
+    // 文章与分类归到「归档」，标签页归到「标签」。
+    if (path.includes('/posts/tag')) {
+      const index = find('/posts/tag')
+      if (index !== -1) return index
+    }
+    if (path.includes('/posts')) {
+      const index = find('/posts')
+      if (index !== -1) return index
+    }
+    return -1
+  }
+
+  function ignored(target: EventTarget | null) {
+    if (!(target instanceof Element)) return true
+    return Boolean(
+      target.closest(
+        'pre, table, .nav-scroll, dialog, input, textarea, select, [data-no-swipe]',
+      ),
+    )
+  }
+
+  let start: { x: number; y: number; time: number } | null = null
+
+  document.addEventListener(
+    'touchstart',
+    (event) => {
+      start = null
+      if (event.touches.length !== 1) return
+      const touch = event.touches[0]
+      // 避开 iOS 左缘返回手势与 Android 双侧边缘导航。
+      if (
+        touch.clientX < EDGE_GUARD ||
+        touch.clientX > window.innerWidth - EDGE_GUARD ||
+        ignored(event.target)
+      ) {
+        return
+      }
+      start = { x: touch.clientX, y: touch.clientY, time: Date.now() }
+    },
+    { passive: true },
+  )
+
+  document.addEventListener(
+    'touchend',
+    (event) => {
+      if (!start) return
+      const touch = event.changedTouches[0]
+      const dx = touch.clientX - start.x
+      const dy = touch.clientY - start.y
+      const elapsed = Date.now() - start.time
+      start = null
+      if (elapsed > MAX_DURATION) return
+      if (Math.abs(dx) < SWIPE_DISTANCE) return
+      if (Math.abs(dx) < Math.abs(dy) * 1.5) return
+
+      const anchors = Array.from(
+        document.querySelectorAll<HTMLAnchorElement>('.nav-scroll a'),
+      )
+      if (anchors.length === 0) return
+      const index = currentTabIndex(anchors)
+      if (index === -1) return
+
+      const next = dx < 0 ? index + 1 : index - 1
+      if (next < 0 || next >= anchors.length) return
+      anchors[next].click()
+    },
+    { passive: true },
+  )
+</script>
