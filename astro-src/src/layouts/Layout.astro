@@ -115,21 +115,17 @@ const canonical =
     <div
       class="pointer-events-none fixed inset-0 z-1 size-full site-noise opacity-6"
     ></div>
-    <div
-      data-tab-pane
-      class="relative z-2 flex w-full max-w-3xl min-w-0 flex-col"
-    >
-      <main id="content" tabindex="-1" class="min-w-0">
-        <div
-          class="site-top"
-          data-site-top
-        >
-          <SiteHeader />
-          <PrimaryNav />
-        </div>
-        <slot />
-      </main>
-      <SiteFooter />
+    <div class="relative z-2 flex w-full max-w-3xl min-w-0 flex-col">
+      <div class="site-top" data-site-top>
+        <SiteHeader />
+        <PrimaryNav />
+      </div>
+      <div data-tab-pane class="flex min-w-0 flex-col">
+        <main id="content" tabindex="-1" class="min-w-0">
+          <slot />
+        </main>
+        <SiteFooter />
+      </div>
     </div>
     <ImageViewer />
     <CodeCopy />

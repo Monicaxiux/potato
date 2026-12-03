@@ -6,6 +6,7 @@
   import { prefetch } from 'astro:prefetch'
 
   // 手势与视图过渡共用 nav.css 里的 --tab-swipe-*，桌面端拖动、点击页签走同一条路径。
+  // 只有内容区（[data-tab-pane]）平移，顶部标题与页签导航始终停在原位。
   // 监听器挂在 document 上，页面切换后脚本会重跑，只允许首次执行负责绑定。
   if (!(window as any).__tabSwipeBound) {
     ;(window as any).__tabSwipeBound = true
@@ -241,27 +242,26 @@
       setTimeout(() => window.removeEventListener('click', swallow, true), 700)
       // 导航失败时把页面放回原位，不留偏移。
       setTimeout(() => {
-        if (location.href === here) reset()
+        if (location.href === here) clearSwipe()
       }, 1600)
     }
 
-    function reset() {
-      if (drag) {
-        setTimeout(reset, 200)
-        return
-      }
-      pending = null
-      restoreNames()
-      root.removeAttribute('data-tab-swipe')
+    function clearDrag() {
       root.removeAttribute('data-tab-dragging')
-      root.style.removeProperty('--tab-swipe-shift')
-      // 变量若直接删掉，伪元素的 animation-name 会回落到淡入淡出并重播一次。
-      root.style.setProperty('--tab-swipe-out', 'none')
-      root.style.setProperty('--tab-swipe-in', 'none')
       const main = pane()
       if (!main) return
       main.style.transform = ''
       main.style.willChange = ''
+    }
+
+    // 只在没有过渡在跑的时候调用，否则换掉动画名会让伪元素重播一次。
+    function clearSwipe() {
+      pending = null
+      restoreNames()
+      root.removeAttribute('data-tab-swipe')
+      root.style.removeProperty('--tab-swipe-shift')
+      root.style.removeProperty('--tab-swipe-span')
+      clearDrag()
     }
 
     function onDown(event: PointerEvent) {
@@ -372,7 +372,7 @@
       begin(direction, 0)
       const here = location.href
       setTimeout(() => {
-        if (location.href === here) reset()
+        if (location.href === here) clearSwipe()
       }, 1600)
     }
 
@@ -388,15 +388,15 @@
       if (!pending) return
       root.dataset.tabSwipe = pending.direction
       root.style.setProperty('--tab-swipe-shift', `${pending.shift}px`)
-      // 内联值会盖住 [data-tab-swipe] 上的动画名，这里必须让位给样式表。
-      root.style.removeProperty('--tab-swipe-out')
-      root.style.removeProperty('--tab-swipe-in')
+      // 内容区要滑出视野，位移按视口宽度算，窄于视口的正文列也能完全让开。
+      root.style.setProperty('--tab-swipe-span', `${window.innerWidth}px`)
     }
 
-    // 整页滑动时，带了 view-transition-name 的元素会单独成组定在原地，先摘掉名字。
+    // 内容区滑动时，内部带 view-transition-name 的元素会单独成组定在原地，先摘掉名字。
     function muteNames() {
       for (const element of document.querySelectorAll('*')) {
         if (!(element instanceof HTMLElement) || element === root) continue
+        if (element.hasAttribute('data-tab-pane')) continue
         const name = getComputedStyle(element).viewTransitionName
         if (!name || name === 'none') continue
         muted.set(element, element.style.viewTransitionName)
@@ -414,7 +414,11 @@
     document.addEventListener(
       'astro:before-preparation',
       () => {
-        if (!pending) return
+        // 不是页签滑动触发的跳转：先把滑动状态收干净，普通跳转照旧淡入淡出。
+        if (!pending) {
+          clearSwipe()
+          return
+        }
         muteNames()
       },
       { passive: true },
@@ -430,7 +434,11 @@
 
     document.addEventListener('astro:page-load', () => {
       const { duration } = params()
-      setTimeout(reset, duration + 160)
+      // 过渡跑完再放开新手势；滑动状态留到下次跳转前由 before-preparation 收掉。
+      setTimeout(() => {
+        pending = null
+        clearDrag()
+      }, duration + 200)
       prefetchNeighbors()
     })
 
@@ -449,6 +457,14 @@
     document.addEventListener('pointerup', onUp)
     document.addEventListener('pointercancel', onUp)
     document.addEventListener('touchmove', onTouchMove, { passive: false })
+    // 鼠标从链接、图片上拖动会触发原生拖放，pointercancel 会把手势直接掐断。
+    document.addEventListener(
+      'dragstart',
+      (event) => {
+        if (drag) event.preventDefault()
+      },
+      { capture: true },
+    )
     document.addEventListener('click', onNavClick, true)
   }
 </script>

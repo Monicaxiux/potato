@@ -81,6 +81,7 @@
   --tab-swipe-threshold: 22vw;
   --tab-swipe-flick: 0.5;
   --tab-swipe-shift: 0px;
+  --tab-swipe-span: 100vw;
 }
 
 /* 拖动中不选中文本，鼠标拖动也不会出现蓝色选区。 */
@@ -89,40 +90,69 @@ html[data-tab-dragging] {
   -webkit-user-select: none;
 }
 
-/* 松手后由视图过渡接力：旧页带着当前位移滑出，新页从相反方向补位。
+/* 松手后由视图过渡接力：只有内容区滑动，页头留在根快照里不动。
    视图过渡伪元素不在 <html> 子树里，属性选择器选不中，靠 :root 继承把动画名带过去；
-   两端都读 --tab-swipe-shift，接管处与拖动位置严丝合缝。 */
+   两端都读 --tab-swipe-shift（拖动位移）与 --tab-swipe-span（视口宽度），接管处严丝合缝。 */
+html[data-tab-swipe] {
+  --tab-swipe-root-out: none;
+  --tab-swipe-root-in: none;
+}
+
 html[data-tab-swipe="next"] {
-  --tab-swipe-out: tab-swipe-out-next;
-  --tab-swipe-in: tab-swipe-in-next;
+  --tab-swipe-page-out: tab-swipe-out-next;
+  --tab-swipe-page-in: tab-swipe-in-next;
 }
 
 html[data-tab-swipe="prev"] {
-  --tab-swipe-out: tab-swipe-out-prev;
-  --tab-swipe-in: tab-swipe-in-prev;
+  --tab-swipe-page-out: tab-swipe-out-prev;
+  --tab-swipe-page-in: tab-swipe-in-prev;
+}
+
+/* 内容区独立成组，才不会被根快照一起带着走。 */
+html[data-tab-swipe] [data-tab-pane] {
+  view-transition-name: tab-page;
+}
+
+/* UA 默认给 old/new 挂了 plus-lighter，两页并排会互相叠亮，这里改回正常叠放。 */
+::view-transition-old(tab-page),
+::view-transition-new(tab-page) {
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(tab-page) {
+  animation-name: var(--tab-swipe-page-out, none);
+  animation-duration: var(--tab-swipe-duration);
+  animation-timing-function: var(--tab-swipe-ease);
+  animation-fill-mode: both;
+}
+
+::view-transition-new(tab-page) {
+  animation-name: var(--tab-swipe-page-in, none);
+  animation-duration: var(--tab-swipe-duration);
+  animation-timing-function: var(--tab-swipe-ease);
+  animation-fill-mode: both;
 }
 
 @keyframes tab-swipe-out-next {
   to {
-    translate: calc(-100% - var(--tab-swipe-shift)) 0;
+    translate: calc(-1 * var(--tab-swipe-span) - var(--tab-swipe-shift)) 0;
   }
 }
 
 @keyframes tab-swipe-in-next {
   from {
-    translate: calc(100% + var(--tab-swipe-shift)) 0;
+    translate: calc(var(--tab-swipe-span) + var(--tab-swipe-shift)) 0;
   }
 }
 
 @keyframes tab-swipe-out-prev {
   to {
-    translate: calc(100% - var(--tab-swipe-shift)) 0;
+    translate: calc(var(--tab-swipe-span) - var(--tab-swipe-shift)) 0;
   }
 }
 
 @keyframes tab-swipe-in-prev {
   from {
-    translate: calc(-100% + var(--tab-swipe-shift)) 0;
+    translate: calc(-1 * var(--tab-swipe-span) + var(--tab-swipe-shift)) 0;
   }
 }
-
