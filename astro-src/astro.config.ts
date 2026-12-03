@@ -31,6 +31,9 @@ export default defineConfig({
     },
   },
   integrations: [mdx(), unprefixDefaultLocale(defaultLang)],
+  // 与 ClientRouter 的默认预取策略一致，同时让 SwipeNav 能预取相邻页签，
+  // 松手到视图过渡开始之间不再等网络。
+  prefetch: { prefetchAll: true },
   vite: {
     plugins: [tailwindcss()],
   },

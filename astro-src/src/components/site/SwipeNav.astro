@@ -3,106 +3,452 @@
 ---
 
 <script>
-  const SWIPE_DISTANCE = 60
-  const MAX_DURATION = 700
-  const EDGE_GUARD = 32
+  import { prefetch } from 'astro:prefetch'
 
-  function normalize(path: string) {
-    return path.replace(/\/+$/, '') || '/'
-  }
+  // 手势与视图过渡共用 nav.css 里的 --tab-swipe-*，桌面端拖动、点击页签走同一条路径。
+  // 监听器挂在 document 上，页面切换后脚本会重跑，只允许首次执行负责绑定。
+  if (!(window as any).__tabSwipeBound) {
+    ;(window as any).__tabSwipeBound = true
 
-  function currentTabIndex(anchors: HTMLAnchorElement[]) {
-    const path = normalize(location.pathname)
-    let exact = -1
-    anchors.forEach((anchor, index) => {
-      try {
-        if (normalize(new URL(anchor.href).pathname) === path) exact = index
-      } catch {
-        // 解析失败的链接直接忽略。
-      }
-    })
-    if (exact !== -1) return exact
+    const root = document.documentElement
+    const EDGE_GUARD = 32
+    const ENGAGE_DISTANCE = 8
+    const VERTICAL_BIAS = 10
+    const TAP_DISTANCE = 60
+    const FLICK_MIN = 12
 
-    const find = (suffix: string) =>
-      anchors.findIndex((anchor) => {
+    type Anchor = HTMLAnchorElement
+    type Params = {
+      duration: number
+      ease: string
+      settle: number
+      settleEase: string
+      distance: number
+      threshold: number
+      flick: number
+    }
+    type Gesture = {
+      id: number
+      x: number
+      y: number
+      base: number
+      offset: number
+      pane: HTMLElement | null
+      params: Params | null
+      samples: [number, number][]
+    }
+
+    let drag: Gesture | null = null
+    let settle: Animation | null = null
+    // 换页时 <html> 的属性会被整体替换掉，方向和位移要存一份，交换后再写回。
+    let pending: { direction: 'next' | 'prev'; shift: number } | null = null
+    const muted = new Map<HTMLElement, string>()
+
+    const reduced = () =>
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+    function normalize(path: string) {
+      return path.replace(/\/+$/, '') || '/'
+    }
+
+    function tabs(): Anchor[] {
+      return Array.from(document.querySelectorAll('.nav-scroll a')).filter(
+        (anchor): anchor is Anchor =>
+          anchor instanceof HTMLAnchorElement &&
+          anchor.target !== '_blank' &&
+          anchor.origin === location.origin,
+      )
+    }
+
+    function currentTabIndex(anchors: Anchor[]) {
+      const path = normalize(location.pathname)
+      let exact = -1
+      anchors.forEach((anchor, index) => {
         try {
-          return normalize(new URL(anchor.href).pathname).endsWith(suffix)
+          if (normalize(new URL(anchor.href).pathname) === path) exact = index
         } catch {
-          return false
+          // 解析失败的链接直接忽略。
         }
       })
+      if (exact !== -1) return exact
 
-    // 文章与分类归到「归档」，标签页归到「标签」。
-    if (path.includes('/posts/tag')) {
-      const index = find('/posts/tag')
-      if (index !== -1) return index
+      const find = (suffix: string) =>
+        anchors.findIndex((anchor) => {
+          try {
+            return normalize(new URL(anchor.href).pathname).endsWith(suffix)
+          } catch {
+            return false
+          }
+        })
+
+      // 文章与分类归到「归档」，标签页归到「标签」。
+      if (path.includes('/posts/tag')) {
+        const index = find('/posts/tag')
+        if (index !== -1) return index
+      }
+      if (path.includes('/posts')) {
+        const index = find('/posts')
+        if (index !== -1) return index
+      }
+      return -1
     }
-    if (path.includes('/posts')) {
-      const index = find('/posts')
-      if (index !== -1) return index
+
+    function neighbor(direction: number) {
+      const anchors = tabs()
+      const index = currentTabIndex(anchors)
+      if (index === -1) return null
+      return anchors[index + direction] ?? null
     }
-    return -1
-  }
 
-  function ignored(target: EventTarget | null) {
-    if (!(target instanceof Element)) return true
-    return Boolean(
-      target.closest(
-        'pre, table, .nav-scroll, dialog, input, textarea, select, [data-no-swipe]',
-      ),
-    )
-  }
+    function directionTo(anchor: Anchor) {
+      const anchors = tabs()
+      const from = currentTabIndex(anchors)
+      const to = anchors.indexOf(anchor)
+      if (from === -1 || to === -1 || to === from) return 0
+      return to > from ? 1 : -1
+    }
 
-  // 文章正文页不参与左右滑动切换，避免阅读时误触。
-  function swipeDisabled() {
-    return document.getElementById('post-content') !== null
-  }
+    function ignored(target: EventTarget | null) {
+      if (!(target instanceof Element)) return true
+      return Boolean(
+        target.closest(
+          'pre, table, .nav-scroll, dialog, input, textarea, select',
+        ),
+      )
+    }
 
-  let start: { x: number; y: number; time: number } | null = null
+    // 文章正文页不参与左右滑动切换，避免阅读时误触。
+    function swipeDisabled() {
+      return document.getElementById('post-content') !== null
+    }
 
-  document.addEventListener(
-    'touchstart',
-    (event) => {
-      start = null
-      if (event.touches.length !== 1 || swipeDisabled()) return
-      const touch = event.touches[0]
+    function pane() {
+      const element = document.querySelector('[data-tab-pane]')
+      return element instanceof HTMLElement ? element : null
+    }
+
+    function currentX(element: HTMLElement) {
+      const transform = getComputedStyle(element).transform
+      if (!transform || transform === 'none') return 0
+      return new DOMMatrixReadOnly(transform).m41
+    }
+
+    function params(): Params {
+      const style = getComputedStyle(root)
+      const read = (name: string) => style.getPropertyValue(name).trim()
+      const px = (name: string, fallback: number) => {
+        const raw = read(name)
+        const value = Number.parseFloat(raw)
+        if (!Number.isFinite(value)) return fallback
+        if (raw.endsWith('vw')) return (value * window.innerWidth) / 100
+        return raw.endsWith('s') ? value * 1000 : value
+      }
+      return {
+        duration: px('--tab-swipe-duration', 340),
+        ease: read('--tab-swipe-ease') || 'cubic-bezier(0.22, 0.61, 0.36, 1)',
+        settle: px('--tab-swipe-settle', 320),
+        settleEase:
+          read('--tab-swipe-settle-ease') || 'cubic-bezier(0.2, 1.5, 0.35, 1)',
+        distance: px('--tab-swipe-distance', window.innerWidth * 0.42),
+        threshold: px('--tab-swipe-threshold', window.innerWidth * 0.22),
+        flick: px('--tab-swipe-flick', 0.5),
+      }
+    }
+
+    // 触发距离内 1:1 跟手，越过后按 0.32 增益收阻，最多走 limit。
+    function travel(distance: number, limit: number, threshold: number) {
+      const magnitude = Math.abs(distance)
+      const softened =
+        magnitude <= threshold
+          ? magnitude
+          : threshold + (magnitude - threshold) * 0.32
+      return Math.sign(distance) * Math.min(softened, limit)
+    }
+
+    function velocityOf(gesture: Gesture) {
+      const samples = gesture.samples
+      const first = samples[0]
+      const last = samples[samples.length - 1]
+      if (samples.length < 2 || !first || !last) return 0
+      const elapsed = last[1] - first[1]
+      if (elapsed <= 0) return 0
+      return (last[0] - first[0]) / elapsed
+    }
+
+    function engage(gesture: Gesture) {
+      const main = pane()
+      if (!main) {
+        drag = null
+        return false
+      }
+      // 先读动画中的当前位移，再取消回弹，接管处不跳。
+      const from = currentX(main)
+      if (settle) {
+        settle.cancel()
+        settle = null
+      }
+      main.style.transform = `translate3d(${from}px, 0, 0)`
+      main.style.willChange = 'transform'
+      root.setAttribute('data-tab-dragging', '')
+      gesture.base = from
+      gesture.params = params()
+      gesture.pane = main
+      return true
+    }
+
+    function settleBack(offset: number, options: Params) {
+      const main = pane()
+      if (!main) return
+      const release = () => {
+        main.style.transform = ''
+        main.style.willChange = ''
+        root.removeAttribute('data-tab-dragging')
+      }
+      if (!offset) {
+        release()
+        return
+      }
+      const animation = main.animate(
+        [
+          { transform: `translate3d(${offset}px, 0, 0)` },
+          { transform: 'translate3d(0, 0, 0)' },
+        ],
+        { duration: options.settle, easing: options.settleEase },
+      )
+      settle = animation
+      animation.onfinish = () => {
+        if (settle === animation) settle = null
+        release()
+      }
+    }
+
+    function commit(
+      direction: number,
+      offset: number,
+      animated: boolean,
+      target: Anchor,
+    ) {
+      if (animated) begin(direction, offset)
+      const here = location.href
+      target.click()
+      // 浏览器随后还会补发一次真实 click，吞掉它，避免重复导航。
+      const swallow = (event: Event) => {
+        event.preventDefault()
+        event.stopPropagation()
+        window.removeEventListener('click', swallow, true)
+      }
+      window.addEventListener('click', swallow, true)
+      setTimeout(() => window.removeEventListener('click', swallow, true), 700)
+      // 导航失败时把页面放回原位，不留偏移。
+      setTimeout(() => {
+        if (location.href === here) reset()
+      }, 1600)
+    }
+
+    function reset() {
+      if (drag) {
+        setTimeout(reset, 200)
+        return
+      }
+      pending = null
+      restoreNames()
+      root.removeAttribute('data-tab-swipe')
+      root.removeAttribute('data-tab-dragging')
+      root.style.removeProperty('--tab-swipe-shift')
+      // 变量若直接删掉，伪元素的 animation-name 会回落到淡入淡出并重播一次。
+      root.style.setProperty('--tab-swipe-out', 'none')
+      root.style.setProperty('--tab-swipe-in', 'none')
+      const main = pane()
+      if (!main) return
+      main.style.transform = ''
+      main.style.willChange = ''
+    }
+
+    function onDown(event: PointerEvent) {
+      if (!event.isPrimary) return
+      if (event.pointerType === 'mouse' && event.button !== 0) return
+      if (pending) return
+      drag = null
+      if (swipeDisabled() || ignored(event.target)) return
       // 避开 iOS 左缘返回手势与 Android 双侧边缘导航。
       if (
-        touch.clientX < EDGE_GUARD ||
-        touch.clientX > window.innerWidth - EDGE_GUARD ||
-        ignored(event.target)
+        event.clientX < EDGE_GUARD ||
+        event.clientX > window.innerWidth - EDGE_GUARD
       ) {
         return
       }
-      start = { x: touch.clientX, y: touch.clientY, time: Date.now() }
-    },
-    { passive: true },
-  )
+      drag = {
+        id: event.pointerId,
+        x: event.clientX,
+        y: event.clientY,
+        base: 0,
+        offset: 0,
+        pane: null,
+        params: null,
+        samples: [[event.clientX, event.timeStamp]],
+      }
+    }
 
-  document.addEventListener(
-    'touchend',
-    (event) => {
-      if (!start) return
-      const touch = event.changedTouches[0]
-      const dx = touch.clientX - start.x
-      const dy = touch.clientY - start.y
-      const elapsed = Date.now() - start.time
-      start = null
-      if (elapsed > MAX_DURATION) return
-      if (Math.abs(dx) < SWIPE_DISTANCE) return
-      if (Math.abs(dx) < Math.abs(dy) * 1.5) return
+    function onMove(event: PointerEvent) {
+      if (!drag || event.pointerId !== drag.id) return
+      const dx = event.clientX - drag.x
+      const dy = event.clientY - drag.y
+      if (!drag.pane) {
+        // 减弱动效时不做跟手，松手后按位移判定。
+        if (reduced()) return
+        if (Math.abs(dx) < ENGAGE_DISTANCE) return
+        if (Math.abs(dy) > VERTICAL_BIAS && Math.abs(dy) > Math.abs(dx)) {
+          drag = null
+          return
+        }
+        if (!engage(drag) || !drag) return
+      }
+      const options = drag.params as Params
+      const limit = options.distance
+      const pulled = drag.base + travel(dx, limit, options.threshold)
+      drag.offset = Math.max(-limit, Math.min(limit, pulled))
+      drag.pane.style.transform = `translate3d(${drag.offset}px, 0, 0)`
+      drag.samples.push([event.clientX, event.timeStamp])
+      if (drag.samples.length > 8) drag.samples.shift()
+      event.preventDefault()
+    }
 
-      const anchors = Array.from(
-        document.querySelectorAll<HTMLAnchorElement>('.nav-scroll a'),
-      )
-      if (anchors.length === 0) return
+    // 触摸时浏览器会先判定滚动并 pointercancel 掉手势，横向滑动要在 touchmove
+    // 里自己挡下滚动；纵向滚动与双指缩放照旧交给浏览器。
+    function onTouchMove(event: TouchEvent) {
+      if (!drag || event.touches.length !== 1) return
+      const touch = event.touches[0]
+      if (!touch) return
+      const dx = touch.clientX - drag.x
+      const dy = touch.clientY - drag.y
+      if (Math.abs(dx) > ENGAGE_DISTANCE && Math.abs(dx) > Math.abs(dy)) {
+        event.preventDefault()
+      }
+    }
+
+    function onUp(event: PointerEvent) {
+      if (!drag || event.pointerId !== drag.id) return
+      const gesture = drag
+      drag = null
+      const options = gesture.params ?? params()
+      const dx = (event.clientX || gesture.x) - gesture.x
+      const offset = gesture.pane ? gesture.offset : dx
+      const direction = offset < 0 ? 1 : -1
+      const velocity = velocityOf(gesture)
+      const passed = gesture.pane
+        ? Math.abs(offset) >= options.threshold
+        : Math.abs(dx) >= TAP_DISTANCE
+      const flicked =
+        Math.abs(velocity) >= options.flick &&
+        Math.sign(velocity) === Math.sign(offset) &&
+        Math.abs(offset) >= FLICK_MIN
+      const target = event.type === 'pointercancel' ? null : neighbor(direction)
+
+      if (target && (passed || flicked)) {
+        commit(
+          direction,
+          gesture.pane ? offset : 0,
+          Boolean(gesture.pane),
+          target,
+        )
+        return
+      }
+      if (gesture.pane) settleBack(offset, options)
+    }
+
+    // 桌面端点击页签也走同一套滑动参数。捕获阶段先设好方向，赶在路由截图之前。
+    function onNavClick(event: MouseEvent) {
+      if (event.defaultPrevented || event.button !== 0) return
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+      if (root.dataset.tabSwipe) return
+      const target = event.target
+      if (!(target instanceof Element)) return
+      const anchor = target.closest('.nav-scroll a')
+      if (!(anchor instanceof HTMLAnchorElement)) return
+      if (anchor.target === '_blank') return
+      if (pending) return
+      const direction = directionTo(anchor)
+      if (!direction || reduced()) return
+      begin(direction, 0)
+      const here = location.href
+      setTimeout(() => {
+        if (location.href === here) reset()
+      }, 1600)
+    }
+
+    function begin(direction: number, offset: number) {
+      pending = {
+        direction: direction > 0 ? 'next' : 'prev',
+        shift: Math.round(offset),
+      }
+      apply()
+    }
+
+    function apply() {
+      if (!pending) return
+      root.dataset.tabSwipe = pending.direction
+      root.style.setProperty('--tab-swipe-shift', `${pending.shift}px`)
+      // 内联值会盖住 [data-tab-swipe] 上的动画名，这里必须让位给样式表。
+      root.style.removeProperty('--tab-swipe-out')
+      root.style.removeProperty('--tab-swipe-in')
+    }
+
+    // 整页滑动时，带了 view-transition-name 的元素会单独成组定在原地，先摘掉名字。
+    function muteNames() {
+      for (const element of document.querySelectorAll('*')) {
+        if (!(element instanceof HTMLElement) || element === root) continue
+        const name = getComputedStyle(element).viewTransitionName
+        if (!name || name === 'none') continue
+        muted.set(element, element.style.viewTransitionName)
+        element.style.viewTransitionName = 'none'
+      }
+    }
+
+    function restoreNames() {
+      for (const [element, value] of muted) {
+        element.style.viewTransitionName = value
+      }
+      muted.clear()
+    }
+
+    document.addEventListener(
+      'astro:before-preparation',
+      () => {
+        if (!pending) return
+        muteNames()
+      },
+      { passive: true },
+    )
+
+    document.addEventListener('astro:after-swap', () => {
+      if (!pending) return
+      // 旧页面的元素已被换掉，重新摘新页面的名字，并补回被清掉的属性。
+      muted.clear()
+      apply()
+      muteNames()
+    })
+
+    document.addEventListener('astro:page-load', () => {
+      const { duration } = params()
+      setTimeout(reset, duration + 160)
+      prefetchNeighbors()
+    })
+
+    function prefetchNeighbors() {
+      if (swipeDisabled() || reduced()) return
+      const anchors = tabs()
       const index = currentTabIndex(anchors)
       if (index === -1) return
+      for (const anchor of [anchors[index - 1], anchors[index + 1]]) {
+        if (anchor) prefetch(anchor.href)
+      }
+    }
 
-      const next = dx < 0 ? index + 1 : index - 1
-      if (next < 0 || next >= anchors.length) return
-      anchors[next].click()
-    },
-    { passive: true },
-  )
+    document.addEventListener('pointerdown', onDown, { passive: true })
+    document.addEventListener('pointermove', onMove, { passive: false })
+    document.addEventListener('pointerup', onUp)
+    document.addEventListener('pointercancel', onUp)
+    document.addEventListener('touchmove', onTouchMove, { passive: false })
+    document.addEventListener('click', onNavClick, true)
+  }
 </script>

@@ -70,3 +70,59 @@
     --fade-end: var(--fade-size);
   }
 }
+
+/* 页签滑动：手势脚本读同一组自定义属性，桌面与移动共用一套参数。 */
+:root {
+  --tab-swipe-duration: 340ms;
+  --tab-swipe-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --tab-swipe-settle: 320ms;
+  --tab-swipe-settle-ease: cubic-bezier(0.2, 1.5, 0.35, 1);
+  --tab-swipe-distance: 42vw;
+  --tab-swipe-threshold: 22vw;
+  --tab-swipe-flick: 0.5;
+  --tab-swipe-shift: 0px;
+}
+
+/* 拖动中不选中文本，鼠标拖动也不会出现蓝色选区。 */
+html[data-tab-dragging] {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* 松手后由视图过渡接力：旧页带着当前位移滑出，新页从相反方向补位。
+   视图过渡伪元素不在 <html> 子树里，属性选择器选不中，靠 :root 继承把动画名带过去；
+   两端都读 --tab-swipe-shift，接管处与拖动位置严丝合缝。 */
+html[data-tab-swipe="next"] {
+  --tab-swipe-out: tab-swipe-out-next;
+  --tab-swipe-in: tab-swipe-in-next;
+}
+
+html[data-tab-swipe="prev"] {
+  --tab-swipe-out: tab-swipe-out-prev;
+  --tab-swipe-in: tab-swipe-in-prev;
+}
+
+@keyframes tab-swipe-out-next {
+  to {
+    translate: calc(-100% - var(--tab-swipe-shift)) 0;
+  }
+}
+
+@keyframes tab-swipe-in-next {
+  from {
+    translate: calc(100% + var(--tab-swipe-shift)) 0;
+  }
+}
+
+@keyframes tab-swipe-out-prev {
+  to {
+    translate: calc(100% - var(--tab-swipe-shift)) 0;
+  }
+}
+
+@keyframes tab-swipe-in-prev {
+  from {
+    translate: calc(-100% + var(--tab-swipe-shift)) 0;
+  }
+}
+
