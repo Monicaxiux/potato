@@ -36,3 +36,12 @@ article code::after {
   border-radius: 0.75rem;
   cursor: zoom-in;
 }
+
+/* 长 URL 与连续英文不撑破移动端视口。 */
+article :where(p, li, td, th, dd, blockquote) {
+  overflow-wrap: anywhere;
+}
+
+article :not(pre) > code {
+  overflow-wrap: anywhere;
+}
