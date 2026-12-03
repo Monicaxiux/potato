@@ -1,0 +1,46 @@
+---
+import ArrowUp from '@lucide/astro/icons/arrow-up'
+import { useTranslations } from '../../i18n'
+import { localeFromParam } from '../../lib/content'
+
+const t = useTranslations(localeFromParam(Astro.currentLocale))
+---
+
+<button
+  type="button"
+  data-back-to-top
+  class="back-to-top"
+  aria-label={t('post.backToTop')}
+  title={t('post.backToTop')}
+>
+  <ArrowUp size={18} aria-hidden="true" />
+</button>
+
+<script>
+  function updateBackToTop() {
+    const button = document.querySelector('[data-back-to-top]')
+    if (!(button instanceof HTMLElement)) return
+    button.classList.toggle('is-visible', window.scrollY > 480)
+  }
+
+  function bindBackToTop() {
+    const button = document.querySelector('[data-back-to-top]')
+    if (button instanceof HTMLElement && !button.dataset.bound) {
+      button.dataset.bound = 'true'
+      button.addEventListener('click', () => {
+        const reduceMotion = window.matchMedia(
+          '(prefers-reduced-motion: reduce)',
+        ).matches
+        window.scrollTo({
+          top: 0,
+          behavior: reduceMotion ? 'auto' : 'smooth',
+        })
+      })
+    }
+    updateBackToTop()
+  }
+
+  bindBackToTop()
+  document.addEventListener('astro:page-load', bindBackToTop)
+  window.addEventListener('scroll', updateBackToTop, { passive: true })
+</script>

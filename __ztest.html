@@ -1,0 +1,5 @@
+<!doctype html><meta charset="utf-8"><style>html,body{margin:0}iframe{width:1200px;height:800px;border:0}</style><body><iframe id="f" src="/potato/posts/hexo-8-anzhiyu-notes/"></iframe><script>
+const f=document.getElementById('f');
+f.addEventListener('load',()=>setTimeout(()=>{const w=f.contentWindow,d=f.contentDocument;w.scrollTo(0,900);w.dispatchEvent(new Event('scroll'));
+ setTimeout(()=>{const t=d.querySelector('[data-site-top]');const el=d.elementFromPoint(600,100);const cs=w.getComputedStyle(t);document.title='pos='+cs.position+' z='+cs.zIndex+' bg='+cs.backgroundColor+' hit='+(el?el.tagName+'.'+String(el.className).slice(0,20):'none');},800);},700));
+</script>

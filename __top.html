@@ -1,0 +1,9 @@
+<!doctype html><meta charset="utf-8"><style>html,body{margin:0}iframe{width:1200px;height:800px;border:0}</style><body><iframe id="f" src="/potato/posts/hexo-8-anzhiyu-notes/"></iframe><script>
+const f=document.getElementById('f');
+function go(){const w=f.contentWindow,d=f.contentDocument;const b=d.querySelector('[data-back-to-top]');
+ const before=b?b.classList.contains('is-visible'):'none';
+ w.scrollTo(0,900);w.dispatchEvent(new Event('scroll'));
+ setTimeout(()=>{const shown=b?b.classList.contains('is-visible'):'none';const label=b?b.getAttribute('aria-label'):'none';b&&b.click();
+  setTimeout(()=>{document.title='before='+before+' shown='+shown+' y='+Math.round(w.scrollY)+' label='+label;},400);},400)}
+f.addEventListener('load',()=>setTimeout(go,700));
+</script>
