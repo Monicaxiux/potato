@@ -28,7 +28,9 @@
     "toc": "目錄",
     "backToTop": "回到頂部",
     "imageViewer": "圖片",
-    "closeImage": "關閉"
+    "closeImage": "關閉",
+    "copyCode": "複製程式碼",
+    "copied": "已複製"
   },
   "skip": "跳到內容",
   "notFound": {

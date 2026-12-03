@@ -28,7 +28,9 @@
     "toc": "Contents",
     "backToTop": "Back to top",
     "imageViewer": "Image",
-    "closeImage": "Close"
+    "closeImage": "Close",
+    "copyCode": "Copy code",
+    "copied": "Copied"
   },
   "skip": "Skip to content",
   "notFound": {

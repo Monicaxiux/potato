@@ -2,6 +2,7 @@
 import { getRelativeLocaleUrl } from 'astro:i18n'
 import { ClientRouter } from 'astro:transitions'
 import ImageViewer from '../components/content/ImageViewer.astro'
+import CodeCopy from '../components/content/CodeCopy.astro'
 import LocaleAlternates from '../components/site/LocaleAlternates.astro'
 import LocaleDetect from '../components/site/LocaleDetect.astro'
 import PrimaryNav from '../components/site/PrimaryNav.astro'
@@ -121,5 +122,6 @@ const canonical =
       <SiteFooter />
     </div>
     <ImageViewer />
+    <CodeCopy />
   </body>
 </html>

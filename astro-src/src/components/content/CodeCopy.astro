@@ -1,0 +1,92 @@
+---
+import { useTranslations } from '../../i18n'
+import { localeFromParam } from '../../lib/content'
+
+const t = useTranslations(localeFromParam(Astro.currentLocale))
+---
+
+<span
+  hidden
+  data-code-copy-labels
+  data-copy={t('post.copyCode')}
+  data-copied={t('post.copied')}
+></span>
+
+<script>
+  const copyIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-2 1-4 2-4h10c1.1 0 2 .9 2 2"></path></svg>`
+  const checkIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>`
+
+  function labels() {
+    const node = document.querySelector('[data-code-copy-labels]')
+    return {
+      copy: node?.getAttribute('data-copy') ?? 'Copy code',
+      copied: node?.getAttribute('data-copied') ?? 'Copied',
+    }
+  }
+
+  async function writeClipboard(text: string) {
+    try {
+      await navigator.clipboard.writeText(text)
+      return true
+    } catch {
+      // 浏览器拒绝异步剪贴板时退回旧接口。
+    }
+    const area = document.createElement('textarea')
+    area.value = text
+    area.setAttribute('readonly', '')
+    area.style.position = 'fixed'
+    area.style.top = '-9999px'
+    document.body.append(area)
+    area.select()
+    let copied = false
+    try {
+      copied = document.execCommand('copy')
+    } catch {
+      copied = false
+    }
+    area.remove()
+    return copied
+  }
+
+  function bind() {
+    const names = labels()
+    for (const pre of document.querySelectorAll('article.prose pre')) {
+      if (!(pre instanceof HTMLElement) || pre.dataset.copyReady) continue
+      const code = pre.querySelector('code')
+      if (!(code instanceof HTMLElement)) continue
+      pre.dataset.copyReady = 'true'
+
+      const wrap = document.createElement('div')
+      wrap.className = 'code-block'
+      pre.replaceWith(wrap)
+      wrap.append(pre)
+
+      const button = document.createElement('button')
+      button.type = 'button'
+      button.className = 'code-copy'
+      button.setAttribute('aria-label', names.copy)
+      button.title = names.copy
+      button.innerHTML = copyIcon
+
+      button.addEventListener('click', async () => {
+        const copied = await writeClipboard(code.textContent ?? '')
+        if (!copied) return
+        button.innerHTML = checkIcon
+        button.classList.add('is-copied')
+        button.setAttribute('aria-label', names.copied)
+        button.title = names.copied
+        window.setTimeout(() => {
+          button.innerHTML = copyIcon
+          button.classList.remove('is-copied')
+          button.setAttribute('aria-label', names.copy)
+          button.title = names.copy
+        }, 1600)
+      })
+
+      wrap.append(button)
+    }
+  }
+
+  bind()
+  document.addEventListener('astro:page-load', bind)
+</script>
