@@ -1,6 +1,5 @@
 ---
-import Rss from '@lucide/astro/icons/rss'
-import { basePath, config } from '../../config'
+import { config } from '../../config'
 import { useTranslations } from '../../i18n'
 import { localeFromParam } from '../../lib/content'
 import { localizedText } from '../../lib/site'
@@ -9,8 +8,49 @@ const year = new Date().getFullYear()
 const lang = localeFromParam(Astro.currentLocale)
 const t = useTranslations(lang)
 const author = localizedText(config.author, lang)
-const [themeBefore, themeAfter] = t('footer.poweredBy').split('{theme}')
-const [rssBefore, rssAfter] = t('footer.rss').split('{rss}')
+
+// 今日一句：短句按北京时间每天轮换，不请求外部接口。
+const quotes = {
+  zh: [
+    '把问题拆小，答案就会自己露出来。',
+    '先让它跑起来，再让它跑得好看。',
+    '写下来，才算真的想明白。',
+    '能复现的问题，才有资格叫问题。',
+    '慢一点，但别停。',
+    '工具会换，习惯会留下。',
+    '代码是写给人看的，碰巧能在机器上跑。',
+    '想不清楚的时候，先写一版。',
+    '今天没弄懂，明天接着弄。',
+    '留一点余地给意外。',
+  ],
+  'zh-tw': [
+    '把問題拆小，答案就會自己露出來。',
+    '先讓它跑起來，再讓它跑得好看。',
+    '寫下來，才算真的想明白。',
+    '能重現的問題，才有資格叫問題。',
+    '慢一點，但別停。',
+    '工具會換，習慣會留下。',
+    '程式碼是寫給人看的，碰巧能在機器上跑。',
+    '想不清楚的時候，先寫一版。',
+    '今天沒弄懂，明天接著弄。',
+    '留一點餘地給意外。',
+  ],
+}
+const lines = quotes[lang]
+
+// 以北京时间切日，避免跨时区时句子提前或延后更换。
+function dayIndex(date: Date) {
+  return Math.floor((date.getTime() + 8 * 3600 * 1000) / 86_400_000)
+}
+
+const now = new Date()
+const line = lines[dayIndex(now) % lines.length]
+const clock = new Intl.DateTimeFormat('zh-CN', {
+  timeZone: 'Asia/Shanghai',
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+}).format(now)
 ---
 
 <footer
@@ -21,25 +61,41 @@ const [rssBefore, rssAfter] = t('footer.rss').split('{rss}')
     <span aria-hidden="true">·</span>
     <span>{author}</span>
     <span aria-hidden="true">·</span>
-    <span class="inline-flex items-center gap-1">
-      {themeBefore}
-      <a
-        href="https://github.com/sun0225SUN/astro-air"
-        class="text-accent hover:text-accent-hover dark:text-accent-dark dark:hover:text-accent-dark-hover"
-        >Astro Air</a
-      >
-      {themeAfter}
-    </span>
-  </p>
-  <p class="inline-flex items-center gap-1.5">
-    {rssBefore}
-    <a
-      href={`${basePath}rss.xml`}
-      class="inline-flex items-center gap-1 text-accent hover:text-accent-hover dark:text-accent-dark dark:hover:text-accent-dark-hover"
+    <time
+      data-footer-clock
+      datetime={now.toISOString()}
+      aria-label={t('footer.clock')}
+      class="tabular-nums">{clock}</time
     >
-      <Rss size={16} aria-hidden="true" />
-      <span>RSS</span>
-    </a>
-    {rssAfter}
+  </p>
+  <p class="flex flex-wrap items-baseline gap-x-1.5">
+    <span>{t('footer.quote')}</span>
+    <span aria-hidden="true">·</span>
+    <span data-footer-quote>{line}</span>
   </p>
 </footer>
+
+<script is:inline define:vars={{ lines }}>
+  function updateFooter() {
+    const now = new Date()
+    const clock = document.querySelector('[data-footer-clock]')
+    if (clock) {
+      clock.textContent = new Intl.DateTimeFormat('zh-CN', {
+        timeZone: 'Asia/Shanghai',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+      }).format(now)
+    }
+    const quote = document.querySelector('[data-footer-quote]')
+    if (quote) {
+      const day = Math.floor((now.getTime() + 8 * 3600 * 1000) / 86400000)
+      const index = ((day % lines.length) + lines.length) % lines.length
+      quote.textContent = lines[index]
+    }
+  }
+
+  updateFooter()
+  document.addEventListener('astro:page-load', updateFooter)
+  window.setInterval(updateFooter, 30000)
+</script>

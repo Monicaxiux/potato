@@ -46,6 +46,8 @@
   "footer": {
     "designedBy": "由 {author} 設計",
     "poweredBy": "由 {theme} 驅動",
-    "rss": "透過 {rss} 訂閱"
+    "rss": "透過 {rss} 訂閱",
+    "clock": "目前時間",
+    "quote": "今日一句"
   }
 }

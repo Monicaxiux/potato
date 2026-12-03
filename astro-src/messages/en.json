@@ -46,6 +46,8 @@
   "footer": {
     "designedBy": "Designed by {author}",
     "poweredBy": "Powered by {theme}",
-    "rss": "Subscribe via {rss}"
+    "rss": "Subscribe via {rss}",
+    "clock": "Current time",
+    "quote": "Today's line"
   }
 }
