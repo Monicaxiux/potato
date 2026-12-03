@@ -99,6 +99,11 @@ article :is(h2, h3, h4)[id] {
   position: relative;
 }
 
+/* 顶部留出复制按钮的高度，代码不会从按钮下面穿过去。 */
+.code-block > pre {
+  padding-top: 2.5rem;
+}
+
 .code-copy {
   position: absolute;
   top: 0.5rem;
