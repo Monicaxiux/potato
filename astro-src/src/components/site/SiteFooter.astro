@@ -1,0 +1,45 @@
+---
+import Rss from '@lucide/astro/icons/rss'
+import { basePath, config } from '../../config'
+import { useTranslations } from '../../i18n'
+import { localeFromParam } from '../../lib/content'
+import { localizedText } from '../../lib/site'
+
+const year = new Date().getFullYear()
+const lang = localeFromParam(Astro.currentLocale)
+const t = useTranslations(lang)
+const author = localizedText(config.author, lang)
+const [themeBefore, themeAfter] = t('footer.poweredBy').split('{theme}')
+const [rssBefore, rssAfter] = t('footer.rss').split('{rss}')
+---
+
+<footer
+  class="mt-8 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 pb-8 text-sm text-muted dark:text-muted-dark"
+>
+  <p class="flex flex-wrap items-center gap-x-2">
+    <span>&copy; {year}</span>
+    <span aria-hidden="true">·</span>
+    <span>{author}</span>
+    <span aria-hidden="true">·</span>
+    <span class="inline-flex items-center gap-1">
+      {themeBefore}
+      <a
+        href="https://github.com/sun0225SUN/astro-air"
+        class="text-accent hover:text-accent-hover dark:text-accent-dark dark:hover:text-accent-dark-hover"
+        >Astro Air</a
+      >
+      {themeAfter}
+    </span>
+  </p>
+  <p class="inline-flex items-center gap-1.5">
+    {rssBefore}
+    <a
+      href={`${basePath}rss.xml`}
+      class="inline-flex items-center gap-1 text-accent hover:text-accent-hover dark:text-accent-dark dark:hover:text-accent-dark-hover"
+    >
+      <Rss size={16} aria-hidden="true" />
+      <span>RSS</span>
+    </a>
+    {rssAfter}
+  </p>
+</footer>

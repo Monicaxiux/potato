@@ -1,0 +1,47 @@
+@import "tailwindcss";
+@import "./fonts.css";
+@import "./theme.css";
+@import "./transition.css";
+@import "./prose.css";
+@import "./image-viewer.css";
+@import "./nav.css";
+@plugin "@tailwindcss/typography";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-page: #fff;
+  --color-page-dark: #121212;
+  --color-ink: #171717;
+  --color-ink-dark: #fff;
+  --color-muted: #6b7280;
+  --color-muted-dark: rgb(255 255 255 / 0.6);
+  --color-muted-soft: rgb(255 255 255 / 0.7);
+  --color-faint: #9ca3af;
+  --color-line: rgb(0 0 0 / 0.1);
+  --color-line-dark: rgb(255 255 255 / 0.15);
+  --color-accent: #2563eb;
+  --color-accent-hover: #1d4ed8;
+  --color-accent-dark: #f97316;
+  --color-accent-dark-hover: #fb923c;
+  --color-visited: rgb(168 85 247 / 0.9);
+}
+
+:root {
+  color-scheme: light;
+  accent-color: var(--color-accent);
+}
+
+:root.dark {
+  color-scheme: dark;
+  accent-color: var(--color-accent-dark);
+}
+
+::selection {
+  background-color: color-mix(in srgb, var(--color-accent) 28%, transparent);
+}
+
+.site-noise {
+  background-image: url("../assets/noise.png");
+  background-size: 128px 128px;
+  background-repeat: repeat;
+}

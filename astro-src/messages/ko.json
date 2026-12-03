@@ -1,0 +1,49 @@
+{
+  "nav": {
+    "primary": "기본",
+    "home": "홈",
+    "blog": "아카이브",
+    "archive": "아카이브",
+    "tags": "태그"
+  },
+  "home": {
+    "empty": "아직 글이 없습니다."
+  },
+  "blog": {
+    "description": "Astro Air의 글.",
+    "latest": "최근 글",
+    "categories": "분류",
+    "categoriesDescription": "모든 분류.",
+    "categoryDescription": "「{name}」에 속한 글.",
+    "tags": "태그",
+    "tagsDescription": "모든 태그.",
+    "tagDescription": "「{name}」 태그의 글."
+  },
+  "post": {
+    "author": "글쓴이",
+    "filedUnder": "수록",
+    "updated": "업데이트",
+    "lastModified": "마지막 수정",
+    "readingTime": "약 {minutes}분 소요",
+    "toc": "목차",
+    "backToTop": "맨 위로",
+    "imageViewer": "이미지",
+    "closeImage": "닫기"
+  },
+  "skip": "본문으로 건너뛰기",
+  "notFound": {
+    "title": "페이지를 찾을 수 없습니다",
+    "body": "요청한 페이지가 없습니다.",
+    "home": "홈으로"
+  },
+  "pager": {
+    "label": "페이지",
+    "prev": "이전",
+    "next": "다음"
+  },
+  "footer": {
+    "designedBy": "{author} 디자인",
+    "poweredBy": "{theme} 기반",
+    "rss": "{rss}로 구독"
+  }
+}
