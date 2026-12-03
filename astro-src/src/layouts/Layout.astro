@@ -16,9 +16,10 @@ import '../styles/global.css'
 interface Props {
   title: string
   description: string
+  canonical?: string | false
 }
 
-const { title, description } = Astro.props
+const { title, description, canonical: canonicalProp } = Astro.props
 const lang = localeFromParam(Astro.currentLocale)
 const siteTitle = localizedText(config.title, lang)
 const pageTitle = title === siteTitle ? title : `${siteTitle} - ${title}`
@@ -26,7 +27,12 @@ const publicPath = getRelativeLocaleUrl(
   lang,
   contentPath(Astro.url.pathname, lang),
 )
-const canonical = Astro.site ? new URL(publicPath, Astro.site) : undefined
+const canonical =
+  canonicalProp === false
+    ? undefined
+    : Astro.site
+      ? new URL(canonicalProp ?? publicPath, Astro.site)
+      : undefined
 ---
 
 <!doctype html>

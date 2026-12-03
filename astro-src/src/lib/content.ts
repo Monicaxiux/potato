@@ -1,6 +1,6 @@
 import { type CollectionEntry, getCollection } from 'astro:content'
 import { getRelativeLocaleUrl } from 'astro:i18n'
-import { defaultLang, isLocale, type Locale } from '../i18n'
+import { defaultLang, isLocale, locales, type Locale } from '../i18n'
 import { pageCount } from './pagination'
 
 function isPublished(data: { draft?: boolean }) {
@@ -170,9 +170,17 @@ export async function hasLocalePath(locale: Locale, path: string) {
   return pages.some((page) => entrySlug(page.id) === path)
 }
 
+function decodePath(value: string) {
+  try {
+    return decodeURIComponent(value)
+  } catch {
+    return value
+  }
+}
+
 export function contentPath(pathname: string, locale: Locale) {
   const base = import.meta.env.BASE_URL.replace(/\/+$/, '')
-  let normalized = pathname.replace(/\/+$/, '') || '/'
+  let normalized = decodePath(pathname).replace(/\/+$/, '') || '/'
   if (base && (normalized === base || normalized.startsWith(`${base}/`))) {
     normalized = normalized.slice(base.length) || '/'
   }
@@ -186,9 +194,57 @@ export function contentPath(pathname: string, locale: Locale) {
   return normalized.replace(/^\//, '')
 }
 
+function slugSet(posts: BlogPost[]) {
+  return posts
+    .map((post) => entrySlug(post.id))
+    .sort()
+    .join('|')
+}
+
+async function termPosts(
+  locale: Locale,
+  kind: 'tag' | 'category',
+  slug: string,
+) {
+  return kind === 'tag'
+    ? getPostsByTag(locale, slug)
+    : getPostsByCategory(locale, slug)
+}
+
+async function termList(locale: Locale, kind: 'tag' | 'category') {
+  return kind === 'tag' ? getTags(locale) : getCategories(locale)
+}
+
+// 分类与标签名会随语言转换（编程 → 程式設計），slug 因此不同。
+// 用同一批文章反查目标语言里的对应条目，保证切换语言后仍停在同一页。
+export async function mappedTermPath(locale: Locale, path: string) {
+  const match = /^posts\/(tag|category)\/(.+)$/.exec(path)
+  if (!match) return undefined
+  const kind = match[1] as 'tag' | 'category'
+  const slug = match[2]
+  let sourcePosts: BlogPost[] = []
+  for (const candidate of locales) {
+    const term = (await termList(candidate, kind)).find(
+      (item) => item.slug === slug,
+    )
+    if (!term) continue
+    sourcePosts = await termPosts(candidate, kind, slug)
+    break
+  }
+  if (sourcePosts.length === 0) return undefined
+  const key = slugSet(sourcePosts)
+  for (const term of await termList(locale, kind)) {
+    const posts = await termPosts(locale, kind, term.slug)
+    if (slugSet(posts) === key) return `posts/${kind}/${term.slug}`
+  }
+  return undefined
+}
+
 export async function localeHref(locale: Locale, path: string) {
   if (await hasLocalePath(locale, path))
     return getRelativeLocaleUrl(locale, path)
+  const mapped = await mappedTermPath(locale, path)
+  if (mapped) return getRelativeLocaleUrl(locale, mapped)
   if (path.startsWith('posts/category')) {
     return getRelativeLocaleUrl(locale, 'posts/category')
   }

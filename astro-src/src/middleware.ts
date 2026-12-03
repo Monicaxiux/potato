@@ -11,7 +11,7 @@ export const onRequest = defineMiddleware((context, next) => {
   if (base && (pathname === base || pathname.startsWith(`${base}/`))) {
     pathname = pathname.slice(base.length) || '/'
   }
-  if (pathname.includes('.')) return next()
+  if (/\.[^/]+$/.test(pathname)) return next()
   const segment = pathname.split('/').filter(Boolean)[0]
   if (segment && isLocale(segment)) return next()
   const target =

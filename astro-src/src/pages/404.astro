@@ -6,7 +6,7 @@ import Layout from '../layouts/Layout.astro'
 const t = useTranslations(defaultLang)
 ---
 
-<Layout title="404" description={t('notFound.body')}>
+<Layout title="404" description={t('notFound.body')} canonical={false}>
   <section class="flex min-h-[60vh] items-center justify-center">
     <div class="mx-auto max-w-xl px-4 text-center">
       <h1 class="text-9xl font-bold text-ink dark:text-ink-dark">404</h1>

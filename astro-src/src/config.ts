@@ -1,6 +1,9 @@
-const base = `${import.meta.env.BASE_URL.replace(/\/+$/, '')}/`
+import site from '../site.json'
+
+const base = `${site.base.replace(/\/+$/, '')}/`
 
 export const basePath = base
+export const siteBase = site.base
 
 export const config = {
   defaultLocale: 'zh',
@@ -19,7 +22,7 @@ export const config = {
     { href: `${base}favicon.ico` },
   ],
 
-  url: 'https://monicaxiux.github.io',
+  url: site.url,
   author: {
     zh: '破忒头',
     'zh-tw': '破忒頭',

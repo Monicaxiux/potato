@@ -8,8 +8,9 @@ const here = dirname(fileURLToPath(import.meta.url))
 const root = resolve(here, '..')
 const dist = join(root, 'dist')
 const content = join(root, 'src/content/blog/zh')
-const base = '/potato'
-const site = 'https://monicaxiux.github.io'
+const meta = JSON.parse(readFileSync(join(root, 'site.json'), 'utf8'))
+const base = meta.base.replace(/\/+$/, '')
+const site = meta.url
 const redirects = new Map()
 
 function frontMatter(raw) {
@@ -46,6 +47,7 @@ const categories = new Set()
 const tags = new Set()
 for (const name of readdirSync(content).filter((file) => file.endsWith('.md'))) {
   const data = frontMatter(readFileSync(join(content, name), 'utf8'))
+  if (data.draft === 'true') continue
   const slug = name.replace(/\.md$/, '')
   const [year, month, day] = String(data.pubDate).split('-')
   posts.push({ slug, year, month, day })

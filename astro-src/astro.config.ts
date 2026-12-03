@@ -6,7 +6,7 @@ import { satteri } from '@astrojs/markdown-satteri'
 import mdx from '@astrojs/mdx'
 import tailwindcss from '@tailwindcss/vite'
 import { defineConfig, envField } from 'astro/config'
-import { config } from './src/config'
+import { config, siteBase } from './src/config'
 import { defaultLang, locales } from './src/i18n'
 import { modifiedTimePlugin, readingTimePlugin } from './src/lib/markdown'
 
@@ -15,7 +15,7 @@ syncDefaultLocaleRewrites(defaultLang)
 // https://astro.build/config
 export default defineConfig({
   site: config.url,
-  base: '/potato',
+  base: siteBase,
   env: {
     schema: {
       UMAMI_URL: envField.string({

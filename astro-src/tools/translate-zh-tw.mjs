@@ -1,6 +1,6 @@
 // 构建前把简体内容机械转换为繁體，写入 gitignore 的 zh-tw 目录。
 // 用法：bun tools/translate-zh-tw.mjs
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import * as OpenCC from 'opencc-js'
@@ -44,6 +44,7 @@ function convertTree(kind) {
   const source = join(content, kind, 'zh')
   const target = join(content, kind, 'zh-tw')
   let count = 0
+  rmSync(target, { recursive: true, force: true })
   mkdirSync(target, { recursive: true })
   for (const name of readdirSync(source)) {
     if (!/\.(md|mdx)$/.test(name)) continue
