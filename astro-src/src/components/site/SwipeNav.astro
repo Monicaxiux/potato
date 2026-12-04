@@ -4,6 +4,7 @@
 
 <script>
   import { prefetch } from 'astro:prefetch'
+  import { navigate, supportsViewTransitions } from 'astro:transitions/client'
 
   // 手势与视图过渡共用 nav.css 里的 --tab-swipe-*，桌面端拖动、点击页签走同一条路径。
   // 只有内容区（[data-tab-pane]）平移，顶部标题与页签导航始终停在原位。
@@ -20,8 +21,6 @@
 
     type Anchor = HTMLAnchorElement
     type Params = {
-      duration: number
-      ease: string
       settle: number
       settleEase: string
       distance: number
@@ -41,9 +40,8 @@
 
     let drag: Gesture | null = null
     let settle: Animation | null = null
-    // 换页时 <html> 的属性会被整体替换掉，方向和位移要存一份，交换后再写回。
-    let pending: { direction: 'next' | 'prev'; shift: number } | null = null
-    const muted = new Map<HTMLElement, string>()
+    let pending: { direction: 'next' | 'prev'; shift: number; signal: AbortSignal } | null = null
+    let suppressClickUntil = 0
 
     const reduced = () =>
       window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -142,11 +140,9 @@
         const value = Number.parseFloat(raw)
         if (!Number.isFinite(value)) return fallback
         if (raw.endsWith('vw')) return (value * window.innerWidth) / 100
-        return raw.endsWith('s') ? value * 1000 : value
+        return raw.endsWith('s') && !raw.endsWith('ms') ? value * 1000 : value
       }
       return {
-        duration: px('--tab-swipe-duration', 340),
-        ease: read('--tab-swipe-ease') || 'cubic-bezier(0.22, 0.61, 0.36, 1)',
         settle: px('--tab-swipe-settle', 320),
         settleEase:
           read('--tab-swipe-settle-ease') || 'cubic-bezier(0.2, 1.5, 0.35, 1)',
@@ -223,30 +219,10 @@
       }
     }
 
-    function commit(
-      direction: number,
-      offset: number,
-      animated: boolean,
-      target: Anchor,
-    ) {
-      if (animated) begin(direction, offset)
-      const here = location.href
-      target.click()
-      // 浏览器随后还会补发一次真实 click，吞掉它，避免重复导航。
-      const swallow = (event: Event) => {
-        event.preventDefault()
-        event.stopPropagation()
-        window.removeEventListener('click', swallow, true)
-      }
-      window.addEventListener('click', swallow, true)
-      setTimeout(() => window.removeEventListener('click', swallow, true), 700)
-      // 导航失败时把页面放回原位，不留偏移。
-      setTimeout(() => {
-        if (location.href === here) clearSwipe()
-      }, 1600)
-    }
-
     function clearDrag() {
+      drag = null
+      settle?.cancel()
+      settle = null
       root.removeAttribute('data-tab-dragging')
       const main = pane()
       if (!main) return
@@ -254,19 +230,32 @@
       main.style.willChange = ''
     }
 
-    // 只在没有过渡在跑的时候调用，否则换掉动画名会让伪元素重播一次。
     function clearSwipe() {
       pending = null
-      restoreNames()
-      root.removeAttribute('data-tab-swipe')
       root.style.removeProperty('--tab-swipe-shift')
-      root.style.removeProperty('--tab-swipe-span')
+      delete root.dataset.tabSwipe
+      delete root.dataset.tabDirection
       clearDrag()
+    }
+
+    function applySwipe(html: HTMLElement, phase: 'in' | 'out') {
+      if (!pending) return
+      html.dataset.tabSwipe = phase
+      html.dataset.tabDirection = pending.direction
+      html.style.setProperty('--tab-swipe-shift', `${pending.shift}px`)
+    }
+
+    function suppressDragClick(event: MouseEvent) {
+      if (!event.detail || performance.now() > suppressClickUntil) return
+      suppressClickUntil = 0
+      event.preventDefault()
+      event.stopPropagation()
     }
 
     function onDown(event: PointerEvent) {
       if (!event.isPrimary) return
       if (event.pointerType === 'mouse' && event.button !== 0) return
+      suppressClickUntil = 0
       if (pending) return
       drag = null
       if (swipeDisabled() || ignored(event.target)) return
@@ -294,8 +283,8 @@
       const dx = event.clientX - drag.x
       const dy = event.clientY - drag.y
       if (!drag.pane) {
-        // 减弱动效时不做跟手，松手后按位移判定。
-        if (reduced()) return
+        // 无法播放过渡时不移动页面，松手后仍可按位移切换。
+        if (!supportsViewTransitions || reduced()) return
         if (Math.abs(dx) < ENGAGE_DISTANCE) return
         if (Math.abs(dy) > VERTICAL_BIAS && Math.abs(dy) > Math.abs(dx)) {
           drag = null
@@ -342,105 +331,52 @@
         Math.abs(velocity) >= options.flick &&
         Math.sign(velocity) === Math.sign(offset) &&
         Math.abs(offset) >= FLICK_MIN
-      const target = event.type === 'pointercancel' ? null : neighbor(direction)
-
+      const canceled = event.type === 'pointercancel'
+      const target = canceled ? null : neighbor(direction)
+      if (!canceled && (gesture.pane || (target && passed))) {
+        // 只拦这次手势生成的 click；下一次 pointerdown 会提前解除。
+        suppressClickUntil = performance.now() + 400
+      }
       if (target && (passed || flicked)) {
-        commit(
-          direction,
-          gesture.pane ? offset : 0,
-          Boolean(gesture.pane),
-          target,
-        )
+        void navigate(target.href, {
+          sourceElement: target,
+          info: gesture.pane ? offset : 0,
+        })
         return
       }
       if (gesture.pane) settleBack(offset, options)
     }
 
-    // 桌面端点击页签也走同一套滑动参数。捕获阶段先设好方向，赶在路由截图之前。
-    function onNavClick(event: MouseEvent) {
-      if (event.defaultPrevented || event.button !== 0) return
-      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-      if (root.dataset.tabSwipe) return
-      const target = event.target
-      if (!(target instanceof Element)) return
-      const anchor = target.closest('.nav-scroll a')
-      if (!(anchor instanceof HTMLAnchorElement)) return
-      if (anchor.target === '_blank') return
-      if (pending) return
-      const direction = directionTo(anchor)
-      if (!direction || reduced()) return
-      begin(direction, 0)
-      const here = location.href
-      setTimeout(() => {
-        if (location.href === here) clearSwipe()
-      }, 1600)
-    }
+    document.addEventListener('astro:before-preparation', (event) => {
+      const anchor = event.sourceElement
+      const direction = anchor instanceof HTMLAnchorElement ? directionTo(anchor) : 0
+      const shift = typeof event.info === 'number' ? event.info : 0
+      if (!shift) clearDrag()
+      if (!direction || !supportsViewTransitions || reduced()) return
 
-    function begin(direction: number, offset: number) {
-      pending = {
+      const swipe = {
         direction: direction > 0 ? 'next' : 'prev',
-        shift: Math.round(offset),
-      }
-      apply()
-    }
-
-    function apply() {
-      if (!pending) return
-      root.dataset.tabSwipe = pending.direction
-      root.style.setProperty('--tab-swipe-shift', `${pending.shift}px`)
-      // 内容区要滑出视野，位移按视口宽度算，窄于视口的正文列也能完全让开。
-      root.style.setProperty('--tab-swipe-span', `${window.innerWidth}px`)
-    }
-
-    // 内容区滑动时，内部带 view-transition-name 的元素会单独成组定在原地，先摘掉名字。
-    function muteNames() {
-      for (const element of document.querySelectorAll('*')) {
-        if (!(element instanceof HTMLElement) || element === root) continue
-        if (element.hasAttribute('data-tab-pane')) continue
-        const name = getComputedStyle(element).viewTransitionName
-        if (!name || name === 'none') continue
-        muted.set(element, element.style.viewTransitionName)
-        element.style.viewTransitionName = 'none'
-      }
-    }
-
-    function restoreNames() {
-      for (const [element, value] of muted) {
-        element.style.viewTransitionName = value
-      }
-      muted.clear()
-    }
-
-    document.addEventListener(
-      'astro:before-preparation',
-      () => {
-        // 不是页签滑动触发的跳转：先把滑动状态收干净，普通跳转照旧淡入淡出。
-        if (!pending) {
-          clearSwipe()
-          return
-        }
-        muteNames()
-      },
-      { passive: true },
-    )
-
-    document.addEventListener('astro:after-swap', () => {
-      if (!pending) return
-      // 旧页面的元素已被换掉，重新摘新页面的名字，并补回被清掉的属性。
-      muted.clear()
-      apply()
-      muteNames()
+        shift,
+        signal: event.signal,
+      } as const
+      pending = swipe
+      applySwipe(root, 'out')
+      event.signal.addEventListener('abort', () => {
+        if (pending === swipe) clearSwipe()
+      }, { once: true })
     })
 
-    document.addEventListener('astro:page-load', () => {
-      const { duration } = params()
-      // 过渡跑完再放开新手势；滑动状态留到下次跳转前由 before-preparation 收掉。
-      setTimeout(() => {
-        pending = null
-        clearDrag()
-      }, duration + 200)
-      prefetchNeighbors()
+    document.addEventListener('astro:before-swap', (event) => {
+      const swipe = pending
+      if (!swipe || swipe.signal !== event.signal) return
+      applySwipe(event.newDocument.documentElement, 'in')
+      const done = () => {
+        if (pending === swipe) clearSwipe()
+      }
+      void event.viewTransition.finished.then(done, done)
     })
+
+    document.addEventListener('astro:page-load', prefetchNeighbors)
 
     function prefetchNeighbors() {
       if (swipeDisabled() || reduced()) return
@@ -465,6 +401,6 @@
       },
       { capture: true },
     )
-    document.addEventListener('click', onNavClick, true)
+    window.addEventListener('click', suppressDragClick, true)
   }
 </script>

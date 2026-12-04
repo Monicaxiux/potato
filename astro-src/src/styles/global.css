@@ -180,16 +180,16 @@ article :is(h2, h3, h4)[id] {
   }
 }
 
-/* 页签滑动时 nav.css 把动画名换成左右滑出/滑入；其余跳转仍是原来的淡入。 */
+/* 页签过渡由 nav.css 接管；普通跳转仍保持淡入。 */
 ::view-transition-old(root) {
-  animation-name: var(--tab-swipe-root-out, page-leave);
+  animation-name: page-leave;
   animation-duration: 180ms;
   animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
   animation-fill-mode: both;
 }
 
 ::view-transition-new(root) {
-  animation-name: var(--tab-swipe-root-in, page-enter);
+  animation-name: page-enter;
   animation-duration: 300ms;
   animation-timing-function: cubic-bezier(0.22, 0.61, 0.36, 1);
   animation-fill-mode: both;

@@ -81,7 +81,6 @@
   --tab-swipe-threshold: 22vw;
   --tab-swipe-flick: 0.5;
   --tab-swipe-shift: 0px;
-  --tab-swipe-span: 100vw;
 }
 
 /* 拖动中不选中文本，鼠标拖动也不会出现蓝色选区。 */
@@ -90,69 +89,96 @@ html[data-tab-dragging] {
   -webkit-user-select: none;
 }
 
-/* 松手后由视图过渡接力：只有内容区滑动，页头留在根快照里不动。
-   视图过渡伪元素不在 <html> 子树里，属性选择器选不中，靠 :root 继承把动画名带过去；
-   两端都读 --tab-swipe-shift（拖动位移）与 --tab-swipe-span（视口宽度），接管处严丝合缝。 */
-html[data-tab-swipe] {
-  --tab-swipe-root-out: none;
-  --tab-swipe-root-in: none;
+/* 右拖时不让内容撑宽移动端视口，否则浏览器会取消后续过渡。 */
+html[data-tab-dragging] [data-tab-track] {
+  overflow-x: clip;
 }
 
-html[data-tab-swipe="next"] {
-  --tab-swipe-page-out: tab-swipe-out-next;
-  --tab-swipe-page-in: tab-swipe-in-next;
+/* 新旧内容各用自己的快照组，避免浏览器插值两页的高度和位置。 */
+html[data-tab-swipe="out"] [data-tab-pane] {
+  view-transition-name: tab-out;
 }
 
-html[data-tab-swipe="prev"] {
-  --tab-swipe-page-out: tab-swipe-out-prev;
-  --tab-swipe-page-in: tab-swipe-in-prev;
+html[data-tab-swipe="in"] [data-tab-pane] {
+  view-transition-name: tab-in;
 }
 
-/* 内容区独立成组，才不会被根快照一起带着走。 */
-html[data-tab-swipe] [data-tab-pane] {
-  view-transition-name: tab-page;
+html[data-tab-swipe] [data-site-top] {
+  view-transition-name: tab-header;
 }
 
-/* UA 默认给 old/new 挂了 plus-lighter，两页并排会互相叠亮，这里改回正常叠放。 */
-::view-transition-old(tab-page),
-::view-transition-new(tab-page) {
+html[data-tab-swipe] :is([data-tab-pane], [data-site-top]) [data-astro-transition-scope] {
+  view-transition-name: none;
+}
+
+html[data-tab-swipe]::view-transition-group(root),
+::view-transition-group(tab-out),
+::view-transition-group(tab-in),
+::view-transition-group(tab-header) {
+  animation: none;
+}
+
+::view-transition-group(tab-header) {
+  z-index: 1;
+}
+
+html[data-tab-swipe]::view-transition-old(root),
+::view-transition-old(tab-header) {
+  display: none;
+}
+
+html[data-tab-swipe]::view-transition-new(root),
+::view-transition-new(tab-header) {
+  animation: none;
   mix-blend-mode: normal;
 }
 
-::view-transition-old(tab-page) {
-  animation-name: var(--tab-swipe-page-out, none);
-  animation-duration: var(--tab-swipe-duration);
-  animation-timing-function: var(--tab-swipe-ease);
-  animation-fill-mode: both;
+html[data-tab-direction="next"] {
+  --tab-swipe-out: tab-swipe-out-next;
+  --tab-swipe-in: tab-swipe-in-next;
 }
 
-::view-transition-new(tab-page) {
-  animation-name: var(--tab-swipe-page-in, none);
+html[data-tab-direction="prev"] {
+  --tab-swipe-out: tab-swipe-out-prev;
+  --tab-swipe-in: tab-swipe-in-prev;
+}
+
+::view-transition-old(tab-out),
+::view-transition-new(tab-in) {
   animation-duration: var(--tab-swipe-duration);
   animation-timing-function: var(--tab-swipe-ease);
   animation-fill-mode: both;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(tab-out) {
+  animation-name: var(--tab-swipe-out);
+}
+
+::view-transition-new(tab-in) {
+  animation-name: var(--tab-swipe-in);
 }
 
 @keyframes tab-swipe-out-next {
   to {
-    translate: calc(-1 * var(--tab-swipe-span) - var(--tab-swipe-shift)) 0;
+    translate: calc(-100vw - var(--tab-swipe-shift)) 0;
   }
 }
 
 @keyframes tab-swipe-in-next {
   from {
-    translate: calc(var(--tab-swipe-span) + var(--tab-swipe-shift)) 0;
+    translate: calc(100vw + var(--tab-swipe-shift)) 0;
   }
 }
 
 @keyframes tab-swipe-out-prev {
   to {
-    translate: calc(var(--tab-swipe-span) - var(--tab-swipe-shift)) 0;
+    translate: calc(100vw - var(--tab-swipe-shift)) 0;
   }
 }
 
 @keyframes tab-swipe-in-prev {
   from {
-    translate: calc(-1 * var(--tab-swipe-span) + var(--tab-swipe-shift)) 0;
+    translate: calc(-100vw + var(--tab-swipe-shift)) 0;
   }
 }
