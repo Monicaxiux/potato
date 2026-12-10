@@ -1,4 +1,6 @@
 ---
+import ChevronLeft from '@lucide/astro/icons/chevron-left'
+import ChevronRight from '@lucide/astro/icons/chevron-right'
 import X from '@lucide/astro/icons/x'
 import { useTranslations } from '../../i18n'
 import { localeFromParam } from '../../lib/content'
@@ -6,15 +8,60 @@ import { localeFromParam } from '../../lib/content'
 const t = useTranslations(localeFromParam(Astro.currentLocale))
 ---
 
-<dialog id="image-viewer" closedby="any" aria-label={t('post.imageViewer')}>
-  <button type="button" autofocus aria-label={t('post.closeImage')}>
+<dialog id="image-viewer" closedby="any" tabindex="-1" aria-label={t('post.imageViewer')}>
+  <button type="button" class="image-viewer-close" aria-label={t('post.closeImage')}>
     <X size={18} aria-hidden="true" />
   </button>
-  <img alt="" />
+  <button type="button" class="image-viewer-nav image-viewer-prev" aria-label={t('post.prevImage')}>
+    <ChevronLeft size={22} aria-hidden="true" />
+  </button>
+  <button type="button" class="image-viewer-nav image-viewer-next" aria-label={t('post.nextImage')}>
+    <ChevronRight size={22} aria-hidden="true" />
+  </button>
+  <p class="image-viewer-count" hidden></p>
+  <img alt="" draggable="false" />
+  <div class="image-viewer-caption" hidden>
+    <div class="image-viewer-head">
+      <span id="image-viewer-title"></span>
+      <time id="image-viewer-date"></time>
+    </div>
+    <p id="image-viewer-description"></p>
+  </div>
 </dialog>
 
 <script>
   const minSize = 100
+  const minScale = 0.2
+  const maxScale = 16
+  const swipeDistance = 64
+
+  type Item = {
+    src: string
+    alt: string
+    title: string
+    date: string
+    description: string
+    thumb: HTMLImageElement
+  }
+
+  type View = {
+    x: number
+    y: number
+    w: number
+    h: number
+    scale: number
+  }
+
+  type Pointer = { x: number; y: number }
+
+  let items: Item[] = []
+  let index = 0
+  let view: View = { x: 0, y: 0, w: 1, h: 1, scale: 1 }
+  let pointers = new Map<number, Pointer>()
+  let pinch: { distance: number; view: View; localX: number; localY: number } | null = null
+  let drag: { x: number; y: number; view: View; moved: boolean } | null = null
+  let suppressClick = false
+  let loadToken = 0
 
   function viewer() {
     const dialog = document.querySelector('#image-viewer')
@@ -26,81 +73,26 @@ const t = useTranslations(localeFromParam(Astro.currentLocale))
     return image instanceof HTMLImageElement ? image : null
   }
 
-  function place(image: HTMLImageElement, rect: DOMRect, scale = 1) {
-    const tx = (window.innerWidth - rect.width * scale) / 2 - rect.left
-    const ty = (window.innerHeight - rect.height * scale) / 2 - rect.top
-    image.style.top = `${rect.top}px`
-    image.style.left = `${rect.left}px`
-    image.style.width = `${rect.width}px`
-    image.style.height = `${rect.height}px`
-    image.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`
+  function captionSpace(dialog: HTMLDialogElement) {
+    const caption = dialog.querySelector('.image-viewer-caption')
+    if (!(caption instanceof HTMLElement) || caption.hidden) return 24
+    return Math.max(72, caption.getBoundingClientRect().height + 36)
   }
 
-  function openViewer(source: HTMLImageElement) {
-    const dialog = viewer()
-    const image = dialog && viewerImage(dialog)
-    if (!dialog || !image || dialog.open) return
-    const rect = source.getBoundingClientRect()
-    image.src = source.currentSrc || source.src
-    image.alt = source.alt
-    image.style.transition = 'none'
-    place(image, rect)
-    dialog.showModal()
-    const scale = Math.min(
-      (window.innerWidth * (window.innerWidth < 768 ? 0.92 : 0.86)) /
-        rect.width,
-      (window.innerHeight * 0.86) / rect.height,
-    )
-    requestAnimationFrame(() => {
-      image.style.transition = 'transform 0.3s ease'
-      place(image, rect, scale)
-    })
-  }
-
-  function closeViewer() {
-    const dialog = viewer()
-    if (!dialog?.open) return
-    dialog.close()
-  }
-
-  function prepare() {
-    const dialog = viewer()
-    if (!dialog || dialog.dataset.bound) return
-    dialog.dataset.bound = 'true'
-    const image = viewerImage(dialog)
-    const close = dialog.querySelector('button')
-    close?.addEventListener('click', (event) => {
-      event.stopPropagation()
-      closeViewer()
-    })
-    dialog.addEventListener('click', (event) => {
-      if (event.target === close) return
-      closeViewer()
-    })
-    dialog.addEventListener('close', () => {
-      if (!image) return
-      image.style.transform = ''
-      image.removeAttribute('src')
-    })
-    if (!('closedBy' in HTMLDialogElement.prototype)) {
-      let pressedOutside = false
-      const outside = (event: PointerEvent) => {
-        const rect = image?.getBoundingClientRect()
-        if (!rect) return true
-        return (
-          event.clientX < rect.left ||
-          event.clientX > rect.right ||
-          event.clientY < rect.top ||
-          event.clientY > rect.bottom
-        )
+  function largestSrc(image: HTMLImageElement) {
+    let best = image.currentSrc || image.src
+    let bestW = 0
+    for (const part of (image.srcset || '').split(',')) {
+      const bits = part.trim().split(/\s+/)
+      const url = bits[0]
+      const desc = bits[1] || ''
+      const width = desc.endsWith('w') ? Number.parseInt(desc, 10) : 0
+      if (url && width >= bestW) {
+        bestW = width
+        best = url
       }
-      dialog.addEventListener('pointerdown', (event) => {
-        pressedOutside = outside(event)
-      })
-      dialog.addEventListener('pointerup', (event) => {
-        if (pressedOutside && outside(event)) closeViewer()
-      })
     }
+    return best
   }
 
   function canZoom(image: HTMLImageElement) {
@@ -112,20 +104,402 @@ const t = useTranslations(localeFromParam(Astro.currentLocale))
     )
   }
 
-  document.addEventListener('click', (event) => {
-    const target = event.target
-    if (!(target instanceof HTMLImageElement) || !canZoom(target)) return
-    event.preventDefault()
-    openViewer(target)
-  })
+  function collect(): Item[] {
+    const photos = document.querySelectorAll('[data-photo-link]')
+    if (photos.length) {
+      return [...photos].flatMap((button) => {
+        if (!(button instanceof HTMLButtonElement)) return []
+        const image = button.querySelector('img')
+        if (!(image instanceof HTMLImageElement)) return []
+        return [{
+          src: largestSrc(image),
+          alt: button.dataset.title || image.alt || '',
+          title: button.dataset.title || '',
+          date: button.dataset.date || '',
+          description: button.dataset.description || '',
+          thumb: image,
+        }]
+      })
+    }
+    return [...document.querySelectorAll('.prose img')].flatMap((image) => {
+      if (!(image instanceof HTMLImageElement) || !canZoom(image)) return []
+      return [{
+        src: largestSrc(image),
+        alt: image.alt,
+        title: '',
+        date: '',
+        description: '',
+        thumb: image,
+      }]
+    })
+  }
 
-  document.addEventListener('keydown', (event) => {
-    const target = event.target
-    if (!(target instanceof HTMLImageElement) || !canZoom(target)) return
-    if (event.key !== 'Enter' && event.key !== ' ') return
-    event.preventDefault()
-    openViewer(target)
-  })
+  function clamp(value: number, min: number, max: number) {
+    return Math.min(max, Math.max(min, value))
+  }
+
+  function fitted(dialog: HTMLDialogElement, width: number, height: number): View {
+    const top = 56
+    const bottom = captionSpace(dialog)
+    const maxW = window.innerWidth * (window.innerWidth < 768 ? 0.92 : 0.86)
+    const maxH = Math.max(120, window.innerHeight - top - bottom)
+    const scale = Math.min(maxW / width, maxH / height)
+    const w = width * scale
+    const h = height * scale
+    return {
+      w,
+      h,
+      scale: 1,
+      x: (window.innerWidth - w) / 2,
+      y: top + (maxH - h) / 2,
+    }
+  }
+
+  function apply(image: HTMLImageElement, next: View, animate = false) {
+    image.style.transition = animate ? 'transform 0.28s ease, width 0.28s ease, height 0.28s ease' : 'none'
+    image.style.top = '0px'
+    image.style.left = '0px'
+    image.style.width = `${next.w}px`
+    image.style.height = `${next.h}px`
+    image.style.transformOrigin = '0 0'
+    image.style.transform = `translate(${next.x}px, ${next.y}px) scale(${next.scale})`
+    image.style.cursor = next.scale > 1.02 ? 'grab' : 'default'
+  }
+
+  function clampPan(next: View) {
+    const width = next.w * next.scale
+    const height = next.h * next.scale
+    const margin = 80
+    next.x = clamp(next.x, margin - width, window.innerWidth - margin)
+    next.y = clamp(next.y, margin - height, window.innerHeight - margin)
+  }
+
+  function zoomAt(image: HTMLImageElement, cx: number, cy: number, factor: number) {
+    const nextScale = clamp(view.scale * factor, minScale, maxScale)
+    if (nextScale === view.scale) return
+    const ratio = nextScale / view.scale
+    view.x = cx - (cx - view.x) * ratio
+    view.y = cy - (cy - view.y) * ratio
+    view.scale = nextScale
+    clampPan(view)
+    apply(image, view)
+  }
+
+  function fillCaption(dialog: HTMLDialogElement, item: Item) {
+    const caption = dialog.querySelector('.image-viewer-caption')
+    const title = dialog.querySelector('#image-viewer-title')
+    const date = dialog.querySelector('#image-viewer-date')
+    const description = dialog.querySelector('#image-viewer-description')
+    const hasCaption = Boolean(item.title || item.date || item.description)
+    if (caption instanceof HTMLElement) caption.hidden = !hasCaption
+    if (title) title.textContent = item.title
+    if (date instanceof HTMLTimeElement) {
+      date.textContent = item.date
+      date.dateTime = item.date
+      date.hidden = !item.date
+    }
+    if (description instanceof HTMLElement) {
+      description.textContent = item.description
+      description.hidden = !item.description
+    }
+  }
+
+  function fillChrome(dialog: HTMLDialogElement) {
+    const count = dialog.querySelector('.image-viewer-count')
+    const prev = dialog.querySelector('.image-viewer-prev')
+    const next = dialog.querySelector('.image-viewer-next')
+    const many = items.length > 1
+    if (count instanceof HTMLElement) {
+      count.hidden = !many
+      count.textContent = many ? `${index + 1} / ${items.length}` : ''
+    }
+    if (prev instanceof HTMLButtonElement) prev.hidden = !many
+    if (next instanceof HTMLButtonElement) next.hidden = !many
+  }
+
+  function showItem(dialog: HTMLDialogElement, image: HTMLImageElement, nextIndex: number, fromThumb: boolean) {
+    items = collect()
+    if (!items.length) return
+    index = (nextIndex + items.length) % items.length
+    const item = items[index]
+    if (!item) return
+    fillCaption(dialog, item)
+    fillChrome(dialog)
+    image.alt = item.alt
+    const start = fromThumb ? item.thumb.getBoundingClientRect() : null
+    const token = ++loadToken
+    const sizeOf = () => {
+      const nw = image.naturalWidth || item.thumb.naturalWidth || start?.width || 800
+      const nh = image.naturalHeight || item.thumb.naturalHeight || start?.height || 800
+      return fitted(dialog, Math.max(nw, 1), Math.max(nh, 1))
+    }
+    const paint = (animateFrom: DOMRect | null = null) => {
+      if (token !== loadToken) return
+      const fit = sizeOf()
+      if (animateFrom) {
+        view = {
+          x: animateFrom.left,
+          y: animateFrom.top,
+          w: animateFrom.width,
+          h: animateFrom.height,
+          scale: 1,
+        }
+        apply(image, view)
+        requestAnimationFrame(() => {
+          if (token !== loadToken) return
+          view = fit
+          apply(image, view, true)
+        })
+        return
+      }
+      view = fit
+      apply(image, view)
+    }
+    if (image.src !== item.src) image.src = item.src
+    paint(start)
+    if (!image.complete) {
+      const refine = () => {
+        if (view.scale !== 1) return
+        paint()
+      }
+      image.addEventListener('load', refine, { once: true })
+      image.addEventListener('error', refine, { once: true })
+    }
+  }
+
+  function openViewer(source: HTMLImageElement | HTMLButtonElement) {
+    const dialog = viewer()
+    const image = dialog && viewerImage(dialog)
+    if (!dialog || !image || dialog.open) return
+    items = collect()
+    const thumb =
+      source instanceof HTMLImageElement
+        ? source
+        : source.querySelector('img')
+    const found = items.findIndex((item) => item.thumb === thumb)
+    if (found < 0) return
+    showItem(dialog, image, found, true)
+    dialog.showModal()
+    dialog.focus()
+  }
+
+  function closeViewer() {
+    const dialog = viewer()
+    if (!dialog?.open) return
+    dialog.close()
+  }
+
+  function step(delta: number) {
+    const dialog = viewer()
+    const image = dialog && viewerImage(dialog)
+    if (!dialog?.open || !image || items.length < 2) return
+    pointers.clear()
+    pinch = null
+    drag = null
+    showItem(dialog, image, index + delta, false)
+  }
+
+  function resetView(image: HTMLImageElement, dialog: HTMLDialogElement, animate = true) {
+    if (!image.naturalWidth) return
+    view = fitted(dialog, image.naturalWidth, image.naturalHeight)
+    apply(image, view, animate)
+  }
+
+  function prepare() {
+    const dialog = viewer()
+    if (!dialog || dialog.dataset.bound) return
+    dialog.dataset.bound = 'true'
+    const image = viewerImage(dialog)
+    const close = dialog.querySelector('.image-viewer-close')
+    const prev = dialog.querySelector('.image-viewer-prev')
+    const next = dialog.querySelector('.image-viewer-next')
+
+    close?.addEventListener('click', (event) => {
+      event.stopPropagation()
+      closeViewer()
+    })
+    prev?.addEventListener('click', (event) => {
+      event.stopPropagation()
+      step(-1)
+    })
+    next?.addEventListener('click', (event) => {
+      event.stopPropagation()
+      step(1)
+    })
+
+    dialog.addEventListener('click', (event) => {
+      if (suppressClick) {
+        suppressClick = false
+        return
+      }
+      const target = event.target
+      if (!(target instanceof Element)) return
+      if (target.closest('button, .image-viewer-caption') || target === image) return
+      closeViewer()
+    })
+
+    dialog.addEventListener('close', () => {
+      loadToken += 1
+      pointers.clear()
+      pinch = null
+      drag = null
+      items = []
+      if (!image) return
+      image.style.transform = ''
+      image.style.width = ''
+      image.style.height = ''
+      image.removeAttribute('src')
+    })
+
+    dialog.addEventListener(
+      'wheel',
+      (event) => {
+        if (!dialog.open || !image) return
+        event.preventDefault()
+        const delta = event.deltaMode === 1 ? event.deltaY * 16 : event.deltaY
+        zoomAt(image, event.clientX, event.clientY, Math.exp(-delta * 0.0016))
+      },
+      { passive: false },
+    )
+
+    dialog.addEventListener('dblclick', (event) => {
+      if (!image || event.target !== image) return
+      event.preventDefault()
+      if (view.scale > 1.05 || view.scale < 0.96) resetView(image, dialog)
+      else zoomAt(image, event.clientX, event.clientY, 2.4)
+    })
+
+    dialog.addEventListener('pointerdown', (event) => {
+      if (!dialog.open || event.button) return
+      const target = event.target
+      if (!(target instanceof Element) || target.closest('button, .image-viewer-caption')) return
+      dialog.setPointerCapture(event.pointerId)
+      pointers.set(event.pointerId, { x: event.clientX, y: event.clientY })
+      if (pointers.size === 2 && image) {
+        const [a, b] = [...pointers.values()]
+        if (!a || !b) return
+        const distance = Math.hypot(a.x - b.x, a.y - b.y)
+        const midX = (a.x + b.x) / 2
+        const midY = (a.y + b.y) / 2
+        pinch = {
+          distance,
+          view: { ...view },
+          localX: (midX - view.x) / view.scale,
+          localY: (midY - view.y) / view.scale,
+        }
+        drag = null
+        return
+      }
+      drag = { x: event.clientX, y: event.clientY, view: { ...view }, moved: false }
+    })
+
+    dialog.addEventListener('pointermove', (event) => {
+      if (!pointers.has(event.pointerId) || !image) return
+      pointers.set(event.pointerId, { x: event.clientX, y: event.clientY })
+      if (pinch && pointers.size >= 2) {
+        const [a, b] = [...pointers.values()]
+        if (!a || !b || pinch.distance <= 0) return
+        const distance = Math.hypot(a.x - b.x, a.y - b.y)
+        const midX = (a.x + b.x) / 2
+        const midY = (a.y + b.y) / 2
+        view.scale = clamp(pinch.view.scale * (distance / pinch.distance), minScale, maxScale)
+        view.w = pinch.view.w
+        view.h = pinch.view.h
+        view.x = midX - pinch.localX * view.scale
+        view.y = midY - pinch.localY * view.scale
+        clampPan(view)
+        apply(image, view)
+        suppressClick = true
+        return
+      }
+      if (!drag || pinch) return
+      const dx = event.clientX - drag.x
+      const dy = event.clientY - drag.y
+      if (Math.abs(dx) > 3 || Math.abs(dy) > 3) drag.moved = true
+      if (view.scale > 1.02) {
+        view.x = drag.view.x + dx
+        view.y = drag.view.y + dy
+        clampPan(view)
+        apply(image, view)
+        image.style.cursor = 'grabbing'
+        return
+      }
+      view.x = drag.view.x + dx
+      view.y = drag.view.y + dy * 0.15
+      apply(image, view)
+    })
+
+    const endPointer = (event: PointerEvent) => {
+      if (!pointers.has(event.pointerId)) return
+      pointers.delete(event.pointerId)
+      if (pointers.size < 2) pinch = null
+      if (!drag || !image) {
+        drag = null
+        return
+      }
+      const dx = event.clientX - drag.x
+      const moved = drag.moved
+      drag = null
+      if (moved) suppressClick = true
+      if (view.scale > 1.02) {
+        image.style.cursor = 'grab'
+        return
+      }
+      if (items.length > 1 && Math.abs(dx) >= swipeDistance) {
+        step(dx < 0 ? 1 : -1)
+        return
+      }
+      resetView(image, dialog, true)
+    }
+
+    dialog.addEventListener('pointerup', endPointer)
+    dialog.addEventListener('pointercancel', endPointer)
+    dialog.addEventListener('lostpointercapture', endPointer)
+
+    window.addEventListener('resize', () => {
+      if (!dialog.open || !image?.naturalWidth || view.scale !== 1) return
+      resetView(image, dialog, false)
+    })
+  }
+
+  function sourceFrom(target: EventTarget | null) {
+    if (!(target instanceof Element)) return null
+    const photo = target.closest('[data-photo-link]')
+    if (photo instanceof HTMLButtonElement) return photo
+    if (target instanceof HTMLImageElement && canZoom(target)) return target
+    return null
+  }
+
+  if (!(window as Window & { __imageViewerBound?: boolean }).__imageViewerBound) {
+    ;(window as Window & { __imageViewerBound?: boolean }).__imageViewerBound = true
+
+    document.addEventListener('click', (event) => {
+      if (viewer()?.open) return
+      const source = sourceFrom(event.target)
+      if (!source) return
+      event.preventDefault()
+      openViewer(source)
+    })
+
+    document.addEventListener('keydown', (event) => {
+      const dialog = viewer()
+      if (dialog?.open) {
+        if (event.key === 'ArrowLeft') {
+          event.preventDefault()
+          step(-1)
+        } else if (event.key === 'ArrowRight') {
+          event.preventDefault()
+          step(1)
+        }
+        return
+      }
+      if (event.key !== 'Enter' && event.key !== ' ') return
+      const source = sourceFrom(event.target)
+      if (!source) return
+      event.preventDefault()
+      openViewer(source)
+    })
+  }
 
   function markImages() {
     for (const image of document.querySelectorAll('.prose img')) {

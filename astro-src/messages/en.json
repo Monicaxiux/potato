@@ -29,6 +29,8 @@
     "toTop": "Top",
     "imageViewer": "Image",
     "closeImage": "Close",
+    "prevImage": "Previous image",
+    "nextImage": "Next image",
     "copyCode": "Copy code",
     "copied": "Copied"
   },

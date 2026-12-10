@@ -40,7 +40,7 @@ const formatDate = (date: Date) => {
             <Image
               src={photo.data.photo}
               alt={photo.data.title}
-              widths={[480, 720, 960]}
+              widths={[480, 720, 960, 1600]}
               sizes="(max-width: 640px) 100vw, 50vw"
               loading="lazy"
               class="h-auto w-full"
@@ -75,25 +75,10 @@ const formatDate = (date: Date) => {
   }
 </script>
 
-<dialog id="photo-viewer" closedby="any" tabindex="-1" aria-label={t('photography.title')}>
-  <button type="button" id="photo-viewer-close" aria-label={t('post.closeImage')}>×</button>
-  <figure>
-    <img alt="" />
-    <figcaption>
-      <div class="photo-viewer-head">
-        <span id="photo-viewer-title"></span>
-        <time id="photo-viewer-date"></time>
-      </div>
-      <p id="photo-viewer-description"></p>
-    </figcaption>
-  </figure>
-</dialog>
-
 <style is:inline>
   /* 不要在 html 上写 user-select:none。Safari 会把点击画成整栏系统蓝框，清 Selection 也去不掉。
      复制靠下面的事件拦住。ponytail: 挡不住截图和开发者工具另存。 */
-  #photo-grid img,
-  #photo-viewer img {
+  #photo-grid img {
     -webkit-user-select: none;
     user-select: none;
     -webkit-user-drag: none;
@@ -104,117 +89,6 @@ const formatDate = (date: Date) => {
   html:has(#photo-grid) :is(body, [data-tab-track], [data-tab-pane], main):is(:focus, :focus-visible) {
     outline: none;
   }
-
-  #photo-viewer {
-    margin: 0;
-    border: 0;
-    padding: 0;
-    background: transparent;
-  }
-
-  #photo-viewer[open] {
-    display: block;
-    width: 100%;
-    height: 100%;
-    max-width: none;
-    max-height: none;
-    overflow: hidden;
-  }
-
-  #photo-viewer::backdrop {
-    background: rgb(0 0 0 / 0.86);
-    overscroll-behavior: contain;
-  }
-
-  #photo-viewer figure {
-    position: fixed;
-    inset: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 0.9rem;
-    margin: 0;
-    padding: 3rem 1.25rem 1.5rem;
-    pointer-events: none;
-  }
-
-  #photo-viewer img {
-    max-width: min(92vw, 1200px);
-    max-height: 72vh;
-    width: auto;
-    height: auto;
-    border-radius: 0.75rem;
-    cursor: zoom-out;
-    pointer-events: auto;
-  }
-
-  #photo-viewer figcaption {
-    max-width: min(92vw, 1200px);
-    display: flex;
-    flex-direction: column;
-    gap: 0.3rem;
-    color: rgb(255 255 255 / 0.92);
-    text-align: left;
-    /* 点击图注不会关闭查看器，点图注之外的背景才关。 */
-    pointer-events: auto;
-  }
-
-  .photo-viewer-head {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 1rem;
-    font-size: 1rem;
-  }
-
-  #photo-viewer-date {
-    flex-shrink: 0;
-    font-size: 0.875rem;
-    color: rgb(255 255 255 / 0.62);
-  }
-
-  #photo-viewer-description {
-    margin: 0;
-    font-size: 0.875rem;
-    line-height: 1.5;
-    color: rgb(255 255 255 / 0.72);
-    overflow-wrap: anywhere;
-  }
-
-  #photo-viewer-close {
-    position: fixed;
-    top: 1rem;
-    right: 1rem;
-    z-index: 2;
-    display: grid;
-    width: 2.5rem;
-    height: 2.5rem;
-    place-items: center;
-    border: 0;
-    border-radius: 999px;
-    background: var(--color-page);
-    color: var(--color-ink);
-    padding: 0;
-    font-size: 1.25rem;
-    line-height: 1;
-    cursor: pointer;
-  }
-
-  :root.dark #photo-viewer-close {
-    background: var(--color-page-dark);
-    color: var(--color-ink-dark);
-  }
-
-  /* 打开时焦点落在对话框上，关闭按钮不该一进来就带一圈高亮；
-     键盘 Tab 过去时再用 :focus-visible 给反馈。 */
-  #photo-viewer-close:focus:not(:focus-visible) { outline: none; }
-  #photo-viewer-close:focus-visible { outline: 2px solid var(--accent, #2563eb); outline-offset: 2px; }
-  #photo-viewer:focus,
-  #photo-viewer:focus-visible { outline: none; }
-
-  /* 打开大图时锁住背景滚动，不然滚轮还能带着后面的列表走。 */
-  body:has(#photo-viewer[open]) { overflow: hidden; }
 
   /* 滚入动画：只动 transform 与 opacity，不占布局，点击区域始终有效。 */
   @media (prefers-reduced-motion: no-preference) {
@@ -231,92 +105,13 @@ const formatDate = (date: Date) => {
       transform: none;
     }
   }
-
-  @media (max-width: 640px) {
-    #photo-viewer figure {
-      padding: 2.75rem 1rem 1.25rem;
-      gap: 0.6rem;
-    }
-
-    #photo-viewer img {
-      max-height: 62vh;
-    }
-
-    .photo-viewer-head {
-      flex-direction: column;
-      gap: 0.15rem;
-    }
-  }
 </style>
 
 <script>
-  // 摄影页用独立查看器，文章页那个 #image-viewer 不受影响。
-  // 切换语言走客户端路由会整页换 DOM，缓存的节点会变成"已断开"，所以每次点击都现查。
-  const viewerOf = () => {
-    const dialog = document.querySelector('#photo-viewer')
-    if (!(dialog instanceof HTMLDialogElement)) return null
-    return {
-      dialog,
-      image: dialog.querySelector('img'),
-      title: dialog.querySelector('#photo-viewer-title'),
-      date: dialog.querySelector('#photo-viewer-date'),
-      description: dialog.querySelector('#photo-viewer-description'),
-    }
-  }
-
-  function openViewer(button: HTMLButtonElement) {
-    const viewer = viewerOf()
-    const image = button.querySelector('img')
-    if (!viewer || !(viewer.image instanceof HTMLImageElement)) return
-    if (!(image instanceof HTMLImageElement) || viewer.dialog.open) return
-    viewer.image.src = image.currentSrc || image.src
-    viewer.image.alt = button.dataset.title ?? ''
-    if (viewer.title) viewer.title.textContent = button.dataset.title ?? ''
-    if (viewer.date) viewer.date.textContent = button.dataset.date ?? ''
-    if (viewer.description) {
-      const description = button.dataset.description ?? ''
-      viewer.description.textContent = description
-      viewer.description.hidden = !description
-    }
-    viewer.dialog.showModal()
-    // showModal 会把焦点给第一个可聚焦元素（关闭按钮），改成落在对话框本身。
-    viewer.dialog.focus()
-  }
-
-  function closeViewer(dialog: HTMLDialogElement) {
-    if (dialog.open) dialog.close()
-  }
-
+  // 大图预览走全局 ImageViewer。这里只负责防复制和滚入动画。
   // 监听挂在 document 上并只绑一次：客户端路由后脚本会重跑，不能再叠一层。
-  if (!window.__photoViewerBound) {
-    window.__photoViewerBound = true
-
-    document.addEventListener('click', (event) => {
-      const target = event.target
-      if (!(target instanceof Element)) return
-      const viewer = viewerOf()
-      if (viewer?.dialog.open) {
-        // 图注和关闭按钮算"里面"，其余区域（遮罩、大图之外）都算点背景。
-        if (target.closest('#photo-viewer figcaption') && !target.closest('#photo-viewer-close')) return
-        closeViewer(viewer.dialog)
-        return
-      }
-      const button = target.closest('[data-photo-link]')
-      if (!(button instanceof HTMLButtonElement)) return
-      event.preventDefault()
-      openViewer(button)
-    })
-
-    // 按钮原生就该被 Enter/空格激活，无头环境不一定模拟到，这里补齐。
-    document.addEventListener('keydown', (event) => {
-      if (event.key !== 'Enter' && event.key !== ' ') return
-      const target = event.target
-      if (!(target instanceof Element)) return
-      const button = target.closest('[data-photo-link]')
-      if (!(button instanceof HTMLButtonElement)) return
-      event.preventDefault()
-      openViewer(button)
-    })
+  if (!(window as Window & { __photoPageBound?: boolean }).__photoPageBound) {
+    ;(window as Window & { __photoPageBound?: boolean }).__photoPageBound = true
 
     const onPhotoPage = () => !!document.querySelector('#photo-grid')
     // Safari 在 pointerup 之后才把蓝框画上，并且会把焦点还给打开大图的按钮。当帧清一次不够。
@@ -327,7 +122,7 @@ const formatDate = (date: Date) => {
       if (
         active instanceof HTMLElement &&
         active !== document.body &&
-        !active.closest('a, input, textarea, select')
+        !active.closest('a, input, textarea, select, dialog')
       ) {
         active.blur()
       }
@@ -341,23 +136,13 @@ const formatDate = (date: Date) => {
       if (!onPhotoPage()) return
       event.preventDefault()
     }
-    document.addEventListener('close', (event) => {
-      if (!(event.target instanceof HTMLDialogElement) || event.target.id !== 'photo-viewer') return
-      const image = event.target.querySelector('img')
-      if (image instanceof HTMLImageElement) image.removeAttribute('src')
-      for (const id of ['photo-viewer-title', 'photo-viewer-date', 'photo-viewer-description']) {
-        const node = event.target.querySelector(`#${id}`)
-        if (node) node.textContent = ''
-      }
-      clearPhotoSelectionSoon()
-    }, true)
 
     // 客户端路由离开摄影页后网格没了，这些监听自动失效，其它页面仍可复制。
-    // 导航链接不拦截 pointerdown，否则 Safari 点不开。照片按钮取消默认行为后 click 仍会触发。
+    // 导航链接和大图对话框不拦截 pointerdown，否则 Safari 点不开、捏合也没了。
     document.addEventListener('pointerdown', (event) => {
       if (!onPhotoPage()) return
       const target = event.target
-      if (!(target instanceof Element) || target.closest('a, input, textarea, select, label')) return
+      if (!(target instanceof Element) || target.closest('a, input, textarea, select, label, dialog')) return
       event.preventDefault()
     }, true)
     document.addEventListener('copy', blockPageCopy)

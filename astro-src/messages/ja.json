@@ -27,7 +27,9 @@
     "backToTop": "先頭へ",
     "backToList": "記事一覧へ戻る",
     "imageViewer": "画像",
-    "closeImage": "閉じる"
+    "closeImage": "閉じる",
+    "prevImage": "前の画像",
+    "nextImage": "次の画像"
   },
   "skip": "本文へ移動",
   "notFound": {

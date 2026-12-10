@@ -27,7 +27,9 @@
     "backToTop": "맨 위로",
     "backToList": "글 목록으로 돌아가기",
     "imageViewer": "이미지",
-    "closeImage": "닫기"
+    "closeImage": "닫기",
+    "prevImage": "이전 이미지",
+    "nextImage": "다음 이미지"
   },
   "skip": "본문으로 건너뛰기",
   "notFound": {

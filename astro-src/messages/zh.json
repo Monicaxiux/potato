@@ -29,6 +29,8 @@
     "toTop": "回顶部",
     "imageViewer": "图片",
     "closeImage": "关闭",
+    "prevImage": "上一张",
+    "nextImage": "下一张",
     "copyCode": "复制代码",
     "copied": "已复制"
   },

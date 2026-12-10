@@ -2,7 +2,7 @@ const labels = { tags: '标签' }
 const kinds = Object.keys(labels)
 const keyFor = name => name.trim().toLocaleLowerCase().replace(/[\\/]+/g, '-').replace(/\s+/g, '-')
 
-export function setupTerms({ post, changed, loadPosts }) {
+export function setupTerms({ post, changed, loadPosts, toast, lock }) {
   const get = id => document.getElementById(id)
   const manager = get('term-manager')
   const controls = get('term-controls')
@@ -20,9 +20,8 @@ export function setupTerms({ post, changed, loadPosts }) {
   let locked = false
 
   function updateLocks() {
-    manage.disabled = busy || locked
+    manage.disabled = locked
     controls.disabled = busy
-    closeManager.disabled = busy || locked
     for (const kind of kinds) {
       const picker = pickers[kind]
       picker.input.readOnly = busy || locked
@@ -77,19 +76,25 @@ export function setupTerms({ post, changed, loadPosts }) {
   async function editTerm(endpoint, data, status) {
     busy = true
     updateLocks()
-    status.textContent = endpoint === 'delete' ? '正在删除，请稍候…' : '正在新建…'
+    lock?.(true)
+    const pending = endpoint === 'delete' ? '正在删除标签…' : '正在新建标签…'
+    toast?.(pending)
+    status.textContent = pending
     status.hidden = false
     try {
       const result = await post(`/api/${endpoint}-term`, data)
       receive(result.terms)
       status.textContent = ''
       status.hidden = status === feedback
+      toast?.(endpoint === 'delete' ? '标签已删除。' : '标签已就绪。', 'ok')
       return result
     } catch (error) {
+      toast?.(error.message, 'error')
       status.textContent = error.message
     } finally {
       busy = false
       updateLocks()
+      lock?.(false)
       void loadPosts()
     }
   }
@@ -138,6 +143,7 @@ export function setupTerms({ post, changed, loadPosts }) {
         remove.type = 'button'
         remove.className = 'delete-post'
         remove.textContent = '删除'
+        remove.disabled = busy || locked
         remove.setAttribute('aria-label', `删除${labels[kind]}「${term.name}」`)
         remove.addEventListener('click', async () => {
           const impact = term.count ? `这会从 ${term.count} 篇站内文章中移除${labels[kind]}，并重新发布博客。文章正文会保留。` : ''
@@ -154,7 +160,9 @@ export function setupTerms({ post, changed, loadPosts }) {
             renderPicker(kind)
             changed()
           }
-          message.textContent = result.commit ? `已删除并推送 · ${result.commit.slice(0, 7)}` : '已删除'
+          const done = result.commit ? `已删除并推送 · ${result.commit.slice(0, 7)}` : '已删除'
+          message.textContent = done
+          toast?.(done, 'ok')
           closeManager.focus()
         })
         row.append(title, remove)
@@ -177,6 +185,7 @@ export function setupTerms({ post, changed, loadPosts }) {
       if (result) {
         input.value = ''
         message.textContent = `「${result.name}」已可选用`
+        toast?.(`「${result.name}」已可选用`, 'ok')
       }
       input.focus()
     })
@@ -187,9 +196,6 @@ export function setupTerms({ post, changed, loadPosts }) {
     manager.showModal()
   })
   closeManager.addEventListener('click', () => manager.close())
-  manager.addEventListener('cancel', event => {
-    if (busy) event.preventDefault()
-  })
 
   return {
     receive,

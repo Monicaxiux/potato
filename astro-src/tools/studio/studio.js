@@ -5,6 +5,36 @@ const fields = ['title', 'body']
 const draftKey = 'potato.studio.draft.v1'
 const body = $('body')
 const themeButton = $('theme')
+let toastTimer
+function openToast() {
+  const box = $('job-toast')
+  if (!box) return
+  if (typeof box.showPopover === 'function') {
+    if (!box.matches(':popover-open')) box.showPopover()
+  } else {
+    box.classList.add('is-open')
+  }
+}
+function closeToast() {
+  const box = $('job-toast')
+  if (!box) return
+  clearTimeout(toastTimer)
+  if (typeof box.hidePopover === 'function' && box.matches(':popover-open')) box.hidePopover()
+  box.classList.remove('is-open')
+}
+function toast(message, tone = 'progress') {
+  const box = $('job-toast')
+  const text = $('job-toast-text')
+  if (!box || !text) return
+  box.dataset.tone = tone
+  if (typeof message === 'string') text.replaceChildren(message)
+  else text.replaceChildren(...message)
+  openToast()
+  clearTimeout(toastTimer)
+  if (tone === 'ok') toastTimer = setTimeout(closeToast, 8000)
+  if (tone === 'error') toastTimer = setTimeout(closeToast, 16000)
+}
+$('job-toast-close')?.addEventListener('click', closeToast)
 const themeMedia = matchMedia('(prefers-color-scheme: dark)')
 let chosenTheme
 try {
@@ -34,7 +64,8 @@ themeButton.addEventListener('click', () => {
 })
 let receipt = null
 let pushing = false
-const terms = setupTerms({ post, changed, loadPosts })
+let lockCount = 0
+const terms = setupTerms({ post, changed, loadPosts, toast, lock })
 
 const now = new Date()
 $('today').dateTime = now.toLocaleDateString('sv-SE')
@@ -158,13 +189,12 @@ async function post(path, data) {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data),
   })
   if (!result.queued) return result
-  const status = path === '/api/publish' ? $('result') : path === '/api/photograph' ? $('photo-status') : path === '/api/delete' ? $('manager-status') : $('term-manager-status')
   const workflow = document.createElement('a')
   workflow.href = 'https://github.com/Monicaxiux/potato/actions/workflows/blog-pages.yml'
   workflow.target = '_blank'
   workflow.rel = 'noopener noreferrer'
   workflow.textContent = '打开 GitHub Actions'
-  status.replaceChildren('已进入发布队列。定时任务延迟时，可', workflow, '并点击 Run workflow。')
+  toast(['已进入发布队列。定时任务延迟时，可', workflow, '并点击 Run workflow。'])
   for (let attempt = 0; attempt < 120; attempt++) {
     await new Promise(resolve => setTimeout(resolve, 5000))
     const progress = await request('/api/jobs/' + result.queued)
@@ -188,11 +218,13 @@ $('write').addEventListener('click', () => setView('write'))
 $('photograph').addEventListener('click', () => setView('photo'))
 
 function lock(locked) {
-  pushing = locked
-  for (const id of fields) $(id).readOnly = locked
-  for (const button of document.querySelectorAll('[data-format], #publish')) button.disabled = locked
-  terms.setLocked(locked)
-  $('publish').setAttribute('aria-busy', String(locked))
+  lockCount = Math.max(0, lockCount + (locked ? 1 : -1))
+  pushing = lockCount > 0
+  for (const button of document.querySelectorAll('#publish, #publish-photo, .delete-post')) {
+    button.disabled = pushing
+  }
+  $('publish').setAttribute('aria-busy', String(pushing))
+  $('publish-photo').setAttribute('aria-busy', String(pushing))
 }
 
 $('publish').addEventListener('click', async () => {
@@ -230,17 +262,26 @@ $('publish').addEventListener('click', async () => {
     return
   }
   const data = values()
+  const snapshot = JSON.stringify(data)
   saveDraft()
-  $('publish').querySelector('span').textContent = '正在发布…'
-  feedback('正在构建博客并推送，请稍候。')
+  toast('正在发布文章…')
   try {
     const result = await post('/api/publish', data)
     if (typeof result.commit !== 'string' || !/^https?:\/\//.test(result.url)) throw new Error('服务没有返回文章地址，请重试确认推送结果。')
-    receipt = result
-    saveDraft()
+    const link = document.createElement('a')
+    link.href = result.url
+    link.target = '_blank'
+    link.rel = 'noopener noreferrer'
+    link.textContent = '查看文章'
+    toast(['已推送 ', result.commit.slice(0, 7), '，', link, '。GitHub Pages 更新后生效。'], 'ok')
+    if (JSON.stringify(values()) === snapshot) {
+      receipt = result
+      saveDraft()
+      showReceipt()
+    }
     await loadPosts()
-    showReceipt()
   } catch (error) {
+    toast('发布失败。' + error.message, 'error')
     feedback('发布失败。' + error.message)
     $('publish').querySelector('span').textContent = '重新发布'
   } finally {
@@ -251,7 +292,6 @@ $('publish').addEventListener('click', async () => {
 
 const manager = $('post-manager')
 const postList = $('published-posts')
-const managerStatus = $('manager-status')
 const postListStatus = $('post-list-status')
 const searchPosts = $('post-search')
 const previousPosts = $('previous-posts')
@@ -264,24 +304,22 @@ let listRequest = 0
 let postSnapshot
 
 async function removePost(article) {
+  if (pushing) return
   if (!window.confirm(`删除《${article.title}》并更新博客？`)) return
   deleting = true
-  $('post-controls').disabled = true
-  $('close-manager').disabled = true
-  managerStatus.textContent = `正在删除《${article.title}》并推送，请稍候。`
+  lock(true)
+  toast(`正在删除《${article.title}》…`)
   try {
     const { commit } = await post('/api/delete', { path: article.path, blob: article.blob })
     publishedPosts = publishedPosts.filter(post => post.path !== article.path)
     renderPosts()
-    managerStatus.textContent = `已删除《${article.title}》并推送 ${commit.slice(0, 7)}。GitHub Pages 更新后生效。`
+    toast(`已删除《${article.title}》并推送 ${commit.slice(0, 7)}。GitHub Pages 更新后生效。`, 'ok')
   } catch (error) {
-    managerStatus.textContent = '删除失败。' + error.message
+    toast('删除失败。' + error.message, 'error')
   } finally {
     deleting = false
+    lock(false)
     await loadPosts()
-    $('post-controls').disabled = false
-    $('close-manager').disabled = false
-    $('close-manager').focus()
   }
 }
 
@@ -317,6 +355,7 @@ function renderPosts() {
     button.className = 'delete-post'
     button.textContent = '删除'
     button.setAttribute('aria-label', `删除《${article.title}》`)
+    button.disabled = pushing
     button.addEventListener('click', () => removePost(article))
     row.append(title, button)
     return row
@@ -367,9 +406,6 @@ document.addEventListener('visibilitychange', () => {
   if (!document.hidden) void loadPosts()
 })
 $('close-manager').addEventListener('click', () => manager.close())
-manager.addEventListener('cancel', event => {
-  if (deleting) event.preventDefault()
-})
 
 // 照片发布：先在浏览器里压到长边 1600px 的 JPEG，手机原图也能塞进请求体。
 let photoData = ''
@@ -426,7 +462,7 @@ $('photo-file').addEventListener('change', async (event) => {
 
 $('publish-photo').addEventListener('click', async () => {
   const status = $('photo-status')
-  const button = $('publish-photo')
+  if (pushing) return
   if (!photoData) {
     status.textContent = '请先选择一张照片。'
     $('photo-file').focus()
@@ -437,8 +473,9 @@ $('publish-photo').addEventListener('click', async () => {
     $('photo-name').focus()
     return
   }
-  button.disabled = true
-  status.textContent = '正在上传并推送…'
+  const submitted = photoData
+  lock(true)
+  toast('正在发布照片…')
   try {
     const result = await post('/api/photograph', {
       title: $('photo-name').value,
@@ -446,18 +483,21 @@ $('publish-photo').addEventListener('click', async () => {
       takenAt: $('photo-taken').value,
       dataUrl: photoData,
     })
-    status.textContent = '已发布。GitHub Pages 稍后更新。'
-    photoData = ''
-    $('photo-file').value = ''
-    $('photo-file-name').textContent = '未选择文件'
-    $('photo-name').value = ''
-    $('photo-caption').value = ''
-    $('photo-preview').hidden = true
-    if (result?.commit) status.textContent = '已发布并推送。GitHub Pages 稍后更新。'
+    toast(result?.commit ? '已发布照片并推送。GitHub Pages 稍后更新。' : '已发布照片。GitHub Pages 稍后更新。', 'ok')
+    if (photoData === submitted) {
+      photoData = ''
+      $('photo-file').value = ''
+      $('photo-file-name').textContent = '未选择文件'
+      $('photo-name').value = ''
+      $('photo-caption').value = ''
+      $('photo-preview').hidden = true
+      status.textContent = ''
+    }
   } catch (error) {
+    toast('发布失败。' + error.message, 'error')
     status.textContent = '发布失败。' + error.message
   } finally {
-    button.disabled = false
+    lock(false)
   }
 })
 
@@ -498,7 +538,7 @@ function renderPhotos() {
     button.className = 'delete-post'
     button.textContent = '删除'
     button.setAttribute('aria-label', `删除照片「${item.title}」`)
-    button.disabled = deletingPhoto
+    button.disabled = pushing || deletingPhoto
     button.addEventListener('click', () => removePhoto(item))
 
     let thumb
@@ -546,23 +586,23 @@ async function loadPhotos() {
 }
 
 async function removePhoto(item) {
+  if (pushing) return
   if (!window.confirm(`删除照片「${item.title}」并更新博客？图片文件也会一起删掉。`)) return
   deletingPhoto = true
+  lock(true)
   renderPhotos()
-  $('close-photo-manager').disabled = true
-  photoManagerStatus.textContent = `正在删除「${item.title}」并推送，请稍候。`
+  toast(`正在删除照片「${item.title}」…`)
   try {
     const { commit } = await post('/api/delete-photo', { path: item.path, blob: item.blob })
     photos = photos.filter(photo => photo.path !== item.path)
     renderPhotos()
-    photoManagerStatus.textContent = `已删除「${item.title}」并推送 ${commit.slice(0, 7)}。GitHub Pages 更新后生效。`
+    toast(`已删除「${item.title}」并推送 ${commit.slice(0, 7)}。GitHub Pages 更新后生效。`, 'ok')
   } catch (error) {
-    photoManagerStatus.textContent = '删除失败。' + error.message
+    toast('删除失败。' + error.message, 'error')
   } finally {
     deletingPhoto = false
+    lock(false)
     renderPhotos()
-    $('close-photo-manager').disabled = false
-    $('close-photo-manager').focus()
   }
 }
 
@@ -575,6 +615,3 @@ $('manage-photos').addEventListener('click', () => {
   void loadPhotos()
 })
 $('close-photo-manager').addEventListener('click', () => photoManager.close())
-photoManager.addEventListener('cancel', event => {
-  if (deletingPhoto) event.preventDefault()
-})
