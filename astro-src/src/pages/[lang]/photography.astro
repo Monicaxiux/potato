@@ -90,12 +90,15 @@ const formatDate = (date: Date) => {
 </dialog>
 
 <style is:inline>
-  /* 只让图片本身不参与选中：全站 ::selection 是主题蓝，选中时会给照片糊一层蓝。
-     文字（标题、日期、描述）照常可以选中复制。 */
+  /* 进入摄影页后整页不可选、不可拖。ponytail: 挡不住截图和开发者工具另存。 */
+  html:has(#photo-grid) {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
   #photo-grid img,
   #photo-viewer img {
-    user-select: none;
-    -webkit-user-select: none;
     -webkit-user-drag: none;
   }
 
@@ -150,10 +153,8 @@ const formatDate = (date: Date) => {
     gap: 0.3rem;
     color: rgb(255 255 255 / 0.92);
     text-align: left;
-    /* 允许选中复制：点击图注不会关闭查看器，点图注之外的背景才关。 */
+    /* 点击图注不会关闭查看器，点图注之外的背景才关。 */
     pointer-events: auto;
-    user-select: text;
-    -webkit-user-select: text;
   }
 
   .photo-viewer-head {
@@ -319,6 +320,17 @@ const formatDate = (date: Date) => {
       const image = event.target.querySelector('img')
       if (image instanceof HTMLImageElement) image.removeAttribute('src')
     }, true)
+
+    // 客户端路由离开摄影页后网格没了，这些监听自动失效，其它页面仍可复制。
+    const onPhotoPage = () => !!document.querySelector('#photo-grid')
+    const blockPageCopy = (event: Event) => {
+      if (!onPhotoPage()) return
+      event.preventDefault()
+    }
+    document.addEventListener('copy', blockPageCopy)
+    document.addEventListener('cut', blockPageCopy)
+    document.addEventListener('dragstart', blockPageCopy)
+    document.addEventListener('contextmenu', blockPageCopy)
   }
 
   // 滚入动画：脚本可用时才隐藏，脚本挂了内容也照常显示。
