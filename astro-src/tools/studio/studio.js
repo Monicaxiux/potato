@@ -181,6 +181,7 @@ function setView(view) {
   // 文章专用的标题、标签、发布区在摄影页签里没有意义，整块收起来。
   const photoMode = view === 'photo'
   for (const block of document.querySelectorAll('[data-article-only]')) block.hidden = photoMode
+  for (const block of document.querySelectorAll('[data-photo-only]')) block.hidden = !photoMode
   document.querySelector('.editor')?.classList.toggle('is-photo', photoMode)
 }
 $('write').addEventListener('click', () => setView('write'))

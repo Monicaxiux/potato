@@ -95,10 +95,6 @@
                 <textarea id="photo-caption" rows="3" placeholder="这张照片拍的是什么，想记下什么"></textarea>
               </div>
             </div>
-            <div class="photo-actions">
-              <button id="publish-photo" type="button"><svg class="icon" aria-hidden="true"><use href="#s-send"/></svg><span>上传并发布</span></button>
-              <p id="photo-status" role="status"></p>
-            </div>
           </div>
         </div>
         <footer class="editor-foot" data-article-only><span id="saved" role="status">草稿自动保存到此浏览器</span><span class="stats"><span id="body-format">Markdown</span><span id="count">0 字</span></span></footer>
@@ -120,10 +116,14 @@
           </div>
           <p id="term-feedback" role="status" hidden></p>
         </section>
-        <section class="delivery" aria-label="发布到博客" data-article-only>
+        <section class="delivery" aria-label="发布到博客">
           <p class="destination">GitHub Pages · main</p>
-          <button id="publish" type="button"><svg class="icon" aria-hidden="true"><use href="#s-send"/></svg><span>发布并推送</span></button>
-          <p id="result" role="status" hidden></p>
+          <div class="delivery-actions">
+            <button id="publish" type="button" data-article-only><svg class="icon" aria-hidden="true"><use href="#s-send"/></svg><span>发布并推送</span></button>
+            <button id="publish-photo" type="button" data-photo-only hidden><svg class="icon" aria-hidden="true"><use href="#s-send"/></svg><span>上传并发布</span></button>
+          </div>
+          <p id="result" role="status" hidden data-article-only></p>
+          <p id="photo-status" role="status" data-photo-only hidden></p>
         </section>
       </div>
     </div>

@@ -234,8 +234,9 @@ body:has(.manager-dialog[open]) { overflow: hidden; }
 #photo-view .field-block { grid-column: auto; }
 #photo-view .field-block:last-child { grid-column: 1 / -1; }
 #photo-view #photo-file { margin-top: .28rem; }
-.photo-actions { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }
-.photo-actions #photo-status { flex: 1 1 12rem; min-width: 0; }
+.delivery-actions { display: flex; align-items: center; gap: .75rem; margin-inline-start: auto; }
+#photo-status { flex-basis: 100%; margin: 0; font-size: .875rem; color: var(--muted); }
+#photo-status:empty { display: none; }
 @media (max-width: 540px) {
   .photo-fields { grid-template-columns: 1fr; }
 }
