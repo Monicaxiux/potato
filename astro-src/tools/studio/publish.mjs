@@ -50,10 +50,11 @@ function articleFields(article) {
     const name = termName(tag)
     return [termKey(name), name]
   })).values()]
+  if (!cleanTags.length) fail('请至少填写一个标签。')
   return {
     slug: explicitSlug || automaticSlug, explicitSlug, date,
     markdown(day) {
-      const tagLines = cleanTags.length ? '\n' + cleanTags.map(tag => '  - ' + JSON.stringify(tag)).join('\n') : ' []'
+      const tagLines = '\n' + cleanTags.map(tag => '  - ' + JSON.stringify(tag)).join('\n')
       return `---\ntitle: ${JSON.stringify(title.trim())}\ndescription: ${JSON.stringify(description.trim())}\npubDate: ${day}\ntags:${tagLines}\n---\n\n${body.trimEnd()}\n`
     },
   }

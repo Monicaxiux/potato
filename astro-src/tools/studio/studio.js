@@ -239,6 +239,15 @@ $('publish').addEventListener('click', async () => {
     lock(false)
     return
   }
+  if (!terms.values().tags.length) {
+    lock(false)
+    setPreview(false)
+    $('tags').setCustomValidity('请至少选择一个标签。')
+    $('tags').focus()
+    $('tags').reportValidity()
+    $('tags').setCustomValidity('')
+    return
+  }
   const data = values()
   saveDraft()
   $('publish').querySelector('span').textContent = '正在发布…'

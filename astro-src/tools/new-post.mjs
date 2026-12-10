@@ -1,5 +1,5 @@
 // 新建文章脚手架：在 src/content/blog/zh/ 生成带合规 frontmatter 的 Markdown。
-// 用法：bun run new -- "标题" [slug]
+// 用法：bun run new -- "标题" [slug] [标签,标签]
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -7,9 +7,16 @@ import { fileURLToPath } from 'node:url'
 const here = dirname(fileURLToPath(import.meta.url))
 const dir = resolve(here, '..', 'src', 'content', 'blog', 'zh')
 
-const [title, slugArg] = process.argv.slice(2)
+const [title, slugArg, tagArg] = process.argv.slice(2)
 if (!title) {
-  console.error('用法：bun run new -- "标题" [slug]')
+  console.error('用法：bun run new -- "标题" [slug] [标签,标签]')
+  process.exit(1)
+}
+
+// 标签是必填的：内容 schema 要求至少一个，空标签的文件构建会直接失败。
+const tags = (tagArg ?? '').split(/[,，、]/u).map(tag => tag.trim()).filter(Boolean)
+if (!tags.length) {
+  console.error('请至少给一个标签：bun run new -- "标题" [slug] "标签1,标签2"')
   process.exit(1)
 }
 
@@ -33,11 +40,13 @@ let slug = base
 for (let i = 2; existsSync(join(dir, `${slug}.md`)); i += 1) slug = `${base}-${i}`
 
 const file = join(dir, `${slug}.md`)
+const tagLines = tags.map(tag => `  - ${JSON.stringify(tag)}`).join('\n')
 const body = `---
 title: "${title.replaceAll('"', '\\"')}"
 description: ""
 pubDate: ${ymd}
-tags: []
+tags:
+${tagLines}
 ---
 
 `

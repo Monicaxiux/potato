@@ -90,14 +90,16 @@ assert.match((await (await request('/api/preview', { body: '**正文**' })).json
 const items = await (await request('/api/posts')).json()
 assert.deepEqual(items.terms.tags, [{ name: 'Astro', count: 1 }])
 assert.equal(items.posts[0].blob, sha)
-const queued = await (await request('/api/publish', { title: '新文章', body: '文章正文' })).json()
+assert.equal((await request('/api/publish', { title: '新文章', body: '文章正文' })).status, 400)
+const queued = await (await request('/api/publish', { title: '新文章', body: '文章正文', tags: ['Astro'] })).json()
 assert.match(queued.queued, /^[a-f0-9-]{36}$/)
 assert.equal((await app.fetch(new Request(origin + '/api/runner', { headers: {
   'Cf-Access-Jwt-Assertion': accessToken(owner, env.RUNNER_AUDIENCE), Authorization: 'Bearer ' + env.RUNNER_SECRET,
 } }), env)).status, 200)
 assert.equal((await request('/api/runner')).status, 403)
 assert.deepEqual((await snapshot('test-only')).posts, seed)
-const receipt = await runMutation('publish', { title: '新文章', body: '文章正文' }, 'test-only')
+await assert.rejects(runMutation('publish', { title: '无标签', body: '正文', tags: [] }, 'test-only'), { status: 400 })
+const receipt = await runMutation('publish', { title: '新文章', body: '文章正文', tags: ['Astro'] }, 'test-only')
 assert.equal(receipt.url, blog + 'posts/' + encodeURIComponent('新文章') + '/')
 assert.deepEqual(commitParents, [head])
 assert.equal(pendingTree[0].path, 'astro-src/src/content/blog/zh/新文章.md')

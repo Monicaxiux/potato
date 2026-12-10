@@ -40,7 +40,7 @@ astro-src/                 Astro 源码（唯一真源）
 cd astro-src
 bun install            # 首次
 bun run dev            # 本地预览 http://localhost:4321/potato/
-bun run new -- "标题" [slug]   # 生成带 frontmatter 的文件
+bun run new -- "标题" [slug] "标签1,标签2"   # 标签必填
 ```
 
 也可以手建 `astro-src/src/content/blog/zh/<slug>.md`，文件名即 slug：
@@ -54,7 +54,7 @@ tags: ["Astro", "折腾"]
 ---
 ```
 
-文章只用标签归并，没有分类这一层。繁體不用手写：`dev` 与 `build` 都会先用 OpenCC 机械转换简体内容到 `zh-tw/`（已忽略，不提交），代码块与行内代码保持原样。
+文章只用标签归并，没有分类这一层；每篇至少一个标签，缺失时构建会直接失败。繁體不用手写：`dev` 与 `build` 都会先用 OpenCC 机械转换简体内容到 `zh-tw/`（已忽略，不提交），代码块与行内代码保持原样。
 
 ## 发布
 

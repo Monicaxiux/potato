@@ -13,7 +13,7 @@ const blog = defineCollection({
     draft: z.boolean().optional(),
     // Higher numbers stay above other pinned posts. Omit or use 0 to leave a post in date order.
     pin: z.number().int().min(0).max(99).optional().default(0),
-    tags: z.array(z.string().min(1)).default([]),
+    tags: z.array(z.string().min(1)).min(1, '至少填写一个标签'),
   }),
 })
 

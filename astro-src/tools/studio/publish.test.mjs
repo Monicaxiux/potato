@@ -27,6 +27,9 @@ try {
   assert.deepEqual((await listTerms()).tags.find(term => term.name === other.name), { name: other.name, count: 0 })
   const article = { title: '发布自测 "A"', slug: 'studio-发布自测', tags: [tag.name, other.name, 'Node.js'], body: '正文\n\n## 写作与测试', date: '2031-12-10' }
   await assert.rejects(publish({ ...article, slug: '../bad' }), { status: 400 })
+  // 标签是必填项：没有标签的文章不能在博客里归并。
+  await assert.rejects(publish({ ...article, title: '无标签', tags: [] }), { status: 400 })
+  await assert.rejects(publish({ ...article, title: '空白标签', tags: ['  '] }), { status: 400 })
   const result = await publish(article)
   assert.equal(result.commit, git(origin, 'rev-parse', 'main'))
   // 本地检出必须跟到刚发布的提交，否则本机镜像和样式会停在旧版本。
@@ -55,7 +58,7 @@ try {
   assert.match(git(origin, 'show', `main:${first.path}`), /正文\n\n## 写作与测试/)
   assert.match(git(origin, 'show', 'main:zh-tw/posts/studio-发布自测/index.html'), /寫作與測試/)
   assert.equal((await deleteTerm({ ...other, count: 0 })).commit, null)
-  const automatic = { title: 'Studio 发布自测', body: '同名的新文章', date: '2032-02-01' }
+  const automatic = { title: 'Studio 发布自测', body: '同名的新文章', date: '2032-02-01', tags: [tag.name] }
   const second = await publish(automatic)
   assert.match(second.url, /-2\/$/)
   assert.deepEqual(await publish(automatic), second)

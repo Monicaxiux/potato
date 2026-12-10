@@ -78,8 +78,9 @@ function articleInput(data) {
     fail('请填写文章标题与正文。')
   const name = [...title.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '')]
     .slice(0, 56).join('').replace(/-$/, '')
-  const keywords = [...new Map(tags.map(requiredName).map(tag => [termKey(tag), tag])).values()]
-  const tagsLine = keywords.length ? '\n' + keywords.map(tag => '  - ' + JSON.stringify(tag)).join('\n') : ' []'
+  const keywords = [...new Map(tags.filter(tag => typeof tag === 'string' && tag.trim()).map(requiredName).map(tag => [termKey(tag), tag])).values()]
+  if (!keywords.length) fail('请至少填写一个标签。')
+  const tagsLine = '\n' + keywords.map(tag => '  - ' + JSON.stringify(tag)).join('\n')
   return {
     slug: reserved.includes(name) ? 'post-' + name : name || 'post',
     markdown: date => `---\ntitle: ${JSON.stringify(title.trim())}\ndescription: ${JSON.stringify(description.trim())}\npubDate: ${date}\ntags:${tagsLine}\n---\n\n${body.trimEnd()}\n`,
