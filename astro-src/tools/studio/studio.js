@@ -29,10 +29,11 @@ function toast(message, tone = 'progress') {
   box.dataset.tone = tone
   if (typeof message === 'string') text.replaceChildren(message)
   else text.replaceChildren(...message)
+  box.title = text.textContent.trim()
   openToast()
   clearTimeout(toastTimer)
-  if (tone === 'ok') toastTimer = setTimeout(closeToast, 8000)
-  if (tone === 'error') toastTimer = setTimeout(closeToast, 16000)
+  if (tone === 'ok') toastTimer = setTimeout(closeToast, 4000)
+  if (tone === 'error') toastTimer = setTimeout(closeToast, 8000)
 }
 $('job-toast-close')?.addEventListener('click', closeToast)
 const themeMedia = matchMedia('(prefers-color-scheme: dark)')
@@ -193,14 +194,14 @@ async function post(path, data) {
   workflow.href = 'https://github.com/Monicaxiux/potato/actions/workflows/blog-pages.yml'
   workflow.target = '_blank'
   workflow.rel = 'noopener noreferrer'
-  workflow.textContent = '打开 GitHub Actions'
-  toast(['已进入发布队列。定时任务延迟时，可', workflow, '并点击 Run workflow。'])
+  workflow.textContent = 'Actions'
+  toast(['排队中 · ', workflow])
   for (let attempt = 0; attempt < 120; attempt++) {
     await new Promise(resolve => setTimeout(resolve, 5000))
     const progress = await request('/api/jobs/' + result.queued)
     if (!progress.pending) return progress
   }
-  throw new Error('任务仍在队列中，无需重新提交。可在 GitHub Actions 手动运行发布工作流。')
+  throw new Error('仍在排队')
 }
 
 function setView(view) {
@@ -264,7 +265,7 @@ $('publish').addEventListener('click', async () => {
   const data = values()
   const snapshot = JSON.stringify(data)
   saveDraft()
-  toast('正在发布文章…')
+  toast('正在发布')
   try {
     const result = await post('/api/publish', data)
     if (typeof result.commit !== 'string' || !/^https?:\/\//.test(result.url)) throw new Error('服务没有返回文章地址，请重试确认推送结果。')
@@ -272,8 +273,8 @@ $('publish').addEventListener('click', async () => {
     link.href = result.url
     link.target = '_blank'
     link.rel = 'noopener noreferrer'
-    link.textContent = '查看文章'
-    toast(['已推送 ', result.commit.slice(0, 7), '，', link, '。GitHub Pages 更新后生效。'], 'ok')
+    link.textContent = result.commit.slice(0, 7)
+    toast(['已推送 · ', link], 'ok')
     if (JSON.stringify(values()) === snapshot) {
       receipt = result
       saveDraft()
@@ -281,7 +282,7 @@ $('publish').addEventListener('click', async () => {
     }
     await loadPosts()
   } catch (error) {
-    toast('发布失败。' + error.message, 'error')
+    toast('发布失败', 'error')
     feedback('发布失败。' + error.message)
     $('publish').querySelector('span').textContent = '重新发布'
   } finally {
@@ -308,14 +309,14 @@ async function removePost(article) {
   if (!window.confirm(`删除《${article.title}》并更新博客？`)) return
   deleting = true
   lock(true)
-  toast(`正在删除《${article.title}》…`)
+  toast('正在删除')
   try {
     const { commit } = await post('/api/delete', { path: article.path, blob: article.blob })
     publishedPosts = publishedPosts.filter(post => post.path !== article.path)
     renderPosts()
-    toast(`已删除《${article.title}》并推送 ${commit.slice(0, 7)}。GitHub Pages 更新后生效。`, 'ok')
+    toast(`已删除 · ${commit.slice(0, 7)}`, 'ok')
   } catch (error) {
-    toast('删除失败。' + error.message, 'error')
+    toast('删除失败', 'error')
   } finally {
     deleting = false
     lock(false)
@@ -475,7 +476,7 @@ $('publish-photo').addEventListener('click', async () => {
   }
   const submitted = photoData
   lock(true)
-  toast('正在发布照片…')
+  toast('正在发照片')
   try {
     const result = await post('/api/photograph', {
       title: $('photo-name').value,
@@ -483,7 +484,7 @@ $('publish-photo').addEventListener('click', async () => {
       takenAt: $('photo-taken').value,
       dataUrl: photoData,
     })
-    toast(result?.commit ? '已发布照片并推送。GitHub Pages 稍后更新。' : '已发布照片。GitHub Pages 稍后更新。', 'ok')
+    toast(result?.commit ? `已发照片 · ${result.commit.slice(0, 7)}` : '已发照片', 'ok')
     if (photoData === submitted) {
       photoData = ''
       $('photo-file').value = ''
@@ -494,7 +495,7 @@ $('publish-photo').addEventListener('click', async () => {
       status.textContent = ''
     }
   } catch (error) {
-    toast('发布失败。' + error.message, 'error')
+    toast('发布失败', 'error')
     status.textContent = '发布失败。' + error.message
   } finally {
     lock(false)
@@ -591,14 +592,14 @@ async function removePhoto(item) {
   deletingPhoto = true
   lock(true)
   renderPhotos()
-  toast(`正在删除照片「${item.title}」…`)
+  toast('正在删照片')
   try {
     const { commit } = await post('/api/delete-photo', { path: item.path, blob: item.blob })
     photos = photos.filter(photo => photo.path !== item.path)
     renderPhotos()
-    toast(`已删除「${item.title}」并推送 ${commit.slice(0, 7)}。GitHub Pages 更新后生效。`, 'ok')
+    toast(`已删照片 · ${commit.slice(0, 7)}`, 'ok')
   } catch (error) {
-    toast('删除失败。' + error.message, 'error')
+    toast('删除失败', 'error')
   } finally {
     deletingPhoto = false
     lock(false)

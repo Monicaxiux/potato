@@ -77,7 +77,7 @@ export function setupTerms({ post, changed, loadPosts, toast, lock }) {
     busy = true
     updateLocks()
     lock?.(true)
-    const pending = endpoint === 'delete' ? '正在删除标签…' : '正在新建标签…'
+    const pending = endpoint === 'delete' ? '正在删标签' : '正在新建'
     toast?.(pending)
     status.textContent = pending
     status.hidden = false
@@ -86,10 +86,10 @@ export function setupTerms({ post, changed, loadPosts, toast, lock }) {
       receive(result.terms)
       status.textContent = ''
       status.hidden = status === feedback
-      toast?.(endpoint === 'delete' ? '标签已删除。' : '标签已就绪。', 'ok')
+      toast?.(endpoint === 'delete' ? '已删标签' : '已就绪', 'ok')
       return result
     } catch (error) {
-      toast?.(error.message, 'error')
+      toast?.('操作失败', 'error')
       status.textContent = error.message
     } finally {
       busy = false
@@ -162,7 +162,6 @@ export function setupTerms({ post, changed, loadPosts, toast, lock }) {
           }
           const done = result.commit ? `已删除并推送 · ${result.commit.slice(0, 7)}` : '已删除'
           message.textContent = done
-          toast?.(done, 'ok')
           closeManager.focus()
         })
         row.append(title, remove)
@@ -185,7 +184,6 @@ export function setupTerms({ post, changed, loadPosts, toast, lock }) {
       if (result) {
         input.value = ''
         message.textContent = `「${result.name}」已可选用`
-        toast?.(`「${result.name}」已可选用`, 'ok')
       }
       input.focus()
     })
