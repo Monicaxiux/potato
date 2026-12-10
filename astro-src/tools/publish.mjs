@@ -8,7 +8,7 @@ const here = dirname(fileURLToPath(import.meta.url))
 const dist = resolve(here, '..', 'dist')
 const root = resolve(here, '..', '..')
 
-// 根目录里不许动的：版本库、源码、说明、设计文档、编辑器与工具配置
+// 根目录里不许动的：版本库、源码、说明、编辑器与工具配置
 const KEEP = new Set([
   '.git',
   '.gitignore',
@@ -19,7 +19,6 @@ const KEEP = new Set([
   'README.md',
   'AGENTS.md',
   'astro-src',
-  'docs',
 ])
 
 function prune(dir, relDir) {
