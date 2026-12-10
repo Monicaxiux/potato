@@ -75,7 +75,7 @@ const formatDate = (date: Date) => {
   }
 </script>
 
-<dialog id="photo-viewer" closedby="any" aria-label={t('photography.title')}>
+<dialog id="photo-viewer" closedby="any" tabindex="-1" aria-label={t('photography.title')}>
   <button type="button" id="photo-viewer-close" aria-label={t('post.closeImage')}>×</button>
   <figure>
     <img alt="" />
@@ -202,6 +202,16 @@ const formatDate = (date: Date) => {
     color: var(--color-ink-dark);
   }
 
+  /* 打开时焦点落在对话框上，关闭按钮不该一进来就带一圈高亮；
+     键盘 Tab 过去时再用 :focus-visible 给反馈。 */
+  #photo-viewer-close:focus:not(:focus-visible) { outline: none; }
+  #photo-viewer-close:focus-visible { outline: 2px solid var(--accent, #2563eb); outline-offset: 2px; }
+  #photo-viewer:focus,
+  #photo-viewer:focus-visible { outline: none; }
+
+  /* 打开大图时锁住背景滚动，不然滚轮还能带着后面的列表走。 */
+  body:has(#photo-viewer[open]) { overflow: hidden; }
+
   /* 滚入动画：只动 transform 与 opacity，不占布局，点击区域始终有效。 */
   @media (prefers-reduced-motion: no-preference) {
     html.reveal-on [data-reveal] {
@@ -265,6 +275,8 @@ const formatDate = (date: Date) => {
       viewer.description.hidden = !description
     }
     viewer.dialog.showModal()
+    // showModal 会把焦点给第一个可聚焦元素（关闭按钮），改成落在对话框本身。
+    viewer.dialog.focus()
   }
 
   function closeViewer(dialog: HTMLDialogElement) {
