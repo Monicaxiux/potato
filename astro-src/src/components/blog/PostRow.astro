@@ -33,7 +33,7 @@ const dateLabel = dateFormat.replace(
 const shortLabel = `${tokens.MM}-${tokens.DD}`
 ---
 
-<a href={href} class="flex visited:text-visited">
+<a href={href} data-post-link class="flex visited:text-visited">
   <p
     class:list={[
       'flex shrink-0 truncate text-muted dark:text-faint max-sm:hidden',
@@ -60,6 +60,7 @@ const shortLabel = `${tokens.MM}-${tokens.DD}`
     <p class="w-fit max-w-full text-base hover:underline sm:text-lg">
       <span
         class="inline-block max-w-full"
+        data-post-title
         transition:name={`post-${lang}-${slug}`}
         data-disable-theme-toggle-transition
       >

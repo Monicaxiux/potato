@@ -12,6 +12,7 @@
     "prebuild": "bun tools/translate-zh-tw.mjs",
     "build": "astro build",
     "postbuild": "bun tools/legacy-urls.mjs",
+    "new": "bun tools/new-post.mjs",
     "ship": "bash tools/ship.sh",
     "preview": "astro preview",
     "astro": "astro",

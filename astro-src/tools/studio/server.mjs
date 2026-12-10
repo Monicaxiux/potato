@@ -1,0 +1,114 @@
+import { readFile } from 'node:fs/promises'
+import { createServer } from 'node:http'
+import { markdownToHtml } from 'satteri'
+import { deletePost, fetchMain, listPosts, publish } from './publish.mjs'
+
+const port = Number(process.env.STUDIO_PORT || 4783)
+const host = `127.0.0.1:${port}`
+const files = new Map([
+  ['/', ['index.html', 'text/html']],
+  ['/index.html', ['index.html', 'text/html']],
+  ['/studio.js', ['studio.js', 'text/javascript']],
+  ['/studio.css', ['studio.css', 'text/css']],
+  ['/favicon.svg', ['../../public/favicon.svg', 'image/svg+xml']],
+])
+// Use the same stylesheet as the blog's generated pages, including its local fonts.
+const blogAssets = /^\/potato\/(_astro\/(?:[\w-]+\.[\w-]+\.woff2|noise\.[\w-]+\.png))$/
+const blogLayout = /href="\/potato\/(_astro\/Layout\.[\w-]+\.css)"/
+
+async function blogFile(path) {
+  if (path === '/blog.css') {
+    const home = await readFile(new URL('../../../index.html', import.meta.url), 'utf8')
+    const sheet = home.match(blogLayout)?.[1]
+    if (!sheet) fail(404, '找不到博客样式表。')
+    return ['../../../' + sheet, 'text/css', true]
+  }
+  const asset = path.match(blogAssets)?.[1]
+  if (asset) return ['../../../' + asset, asset.endsWith('.woff2') ? 'font/woff2' : 'image/png', true]
+}
+
+let publishing = false
+
+async function syncPosts() {
+  if (publishing) return
+  try {
+    await fetchMain()
+    await listPosts()
+  } catch (error) {
+    console.warn('后台同步文章列表失败。', error.message)
+  }
+}
+
+function fail(status, message) {
+  throw Object.assign(new Error(message), { status })
+}
+
+async function readJson(req) {
+  if (req.headers['content-type']?.split(';')[0] !== 'application/json') {
+    fail(415, '请使用 JSON 提交文章。')
+  }
+  const chunks = []
+  let size = 0
+  for await (const chunk of req) {
+    size += chunk.length
+    if (size > 2 * 1024 * 1024) fail(413, '文章超过 2 MB，请缩短正文或使用图片链接。')
+    chunks.push(chunk)
+  }
+  try {
+    return JSON.parse(Buffer.concat(chunks).toString('utf8'))
+  } catch {
+    fail(400, '文章数据格式有误，请刷新后重试。')
+  }
+}
+
+createServer(async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store')
+  res.setHeader('X-Content-Type-Options', 'nosniff')
+  res.setHeader('Referrer-Policy', 'no-referrer')
+  res.setHeader('Content-Type', 'application/json; charset=utf-8')
+  // srcdoc inherits this policy. Article previews run in a scriptless sandbox.
+  res.setHeader('Content-Security-Policy', `default-src 'none'; script-src 'self'; style-src http://${host} 'unsafe-inline'; font-src http://${host} data:; img-src http://${host} data: https:; connect-src 'self'; frame-src 'self' about:; frame-ancestors 'none'; form-action 'none'; base-uri 'none'`)
+  try {
+    if (req.headers.host !== host) fail(403, '请通过工作台的本机地址访问。')
+    const path = req.url.split('?')[0]
+    const file = req.method === 'GET' && (files.get(path) || await blogFile(path))
+    if (file) {
+      const [relative, mediaType, shareWithPreview] = file
+      const content = await readFile(new URL(relative, import.meta.url)).catch(error => {
+        if (error.code === 'ENOENT') fail(404, '文件不存在。')
+        throw error
+      })
+      res.setHeader('Content-Type', mediaType.startsWith('text/') ? mediaType + '; charset=utf-8' : mediaType)
+      if (shareWithPreview) res.setHeader('Access-Control-Allow-Origin', 'null')
+      return res.end(content)
+    }
+    if (path === '/api/posts' && req.method === 'GET') {
+      return res.end(JSON.stringify({ posts: await listPosts() }))
+    }
+    if (!['/api/preview', '/api/publish', '/api/delete'].includes(path)) fail(404, '页面不存在。')
+    if (req.method !== 'POST') fail(405, '此操作需要 POST 请求。')
+    if (req.headers.origin !== `http://${host}`) fail(403, '请从本机工作台操作。')
+    const data = await readJson(req)
+    if (path === '/api/preview') {
+      if (typeof data?.body !== 'string') fail(400, '缺少文章正文。')
+      const { html } = markdownToHtml(data.body, { features: { gfm: true, smartPunctuation: true } })
+      return res.end(JSON.stringify({ html }))
+    }
+    if (publishing) fail(409, '正在更新博客，请稍后重试。')
+    publishing = true
+    try {
+      const result = await (path === '/api/delete' ? deletePost(data) : publish(data))
+      res.end(JSON.stringify(result))
+    } finally {
+      publishing = false
+    }
+  } catch (error) {
+    res.statusCode = error.status || 500
+    if (res.statusCode >= 500) console.error(error.message)
+    res.end(JSON.stringify({ error: error.message }))
+  }
+}).listen(port, '127.0.0.1', () => {
+  console.log(`发文工作台 http://${host}`)
+  void syncPosts()
+  setInterval(syncPosts, 60_000).unref()
+})

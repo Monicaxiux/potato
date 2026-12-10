@@ -5,6 +5,7 @@
 @import "./prose.css";
 @import "./image-viewer.css";
 @import "./nav.css";
+@import "./interactions.css";
 @plugin "@tailwindcss/typography";
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -219,9 +220,9 @@ article :is(h2, h3, h4)[id] {
   position: relative;
 }
 
-/* 顶部留出复制按钮的高度，代码不会从按钮下面穿过去。 */
+/* 复制按钮和首行并排，只留出右侧位置，不单独占一行。 */
 .code-block > pre {
-  padding-top: 2.5rem;
+  padding-right: 3rem;
 }
 
 .code-copy {

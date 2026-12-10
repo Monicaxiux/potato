@@ -10,6 +10,7 @@ import ThemeToggle from './ThemeToggle.astro'
 const lang = localeFromParam(Astro.currentLocale)
 const t = useTranslations(lang)
 const title = localizedText(config.title, lang)
+const letters = [...new Intl.Segmenter(lang).segment(title)]
 ---
 
 <a
@@ -26,9 +27,12 @@ const title = localizedText(config.title, lang)
     <span
       class="inline-block font-title text-3xl leading-none"
       transition:name="site-title"
+      data-typed-title
       data-disable-theme-toggle-transition
     >
-      {title}
+      {letters.map(({ segment }, index) => (
+        <span style={`--letter-index:${index}`}>{segment}</span>
+      ))}
     </span>
   </a>
   <div class="flex items-center gap-6">

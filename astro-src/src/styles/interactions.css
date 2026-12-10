@@ -1,0 +1,56 @@
+/* Keep the link in place while its label moves. */
+:is(.nav-scroll > a, [data-post-link], [data-tag-link], [data-return-to-post-list], #theme-toggle, .site-top a[hreflang]):active {
+  background-color: color-mix(in srgb, currentColor 10%, transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-title-intro] [data-typed-title] > span {
+    animation: title-letter 1ms step-end calc(80ms + var(--letter-index) * 80ms) backwards;
+  }
+
+  [data-title-intro] [data-typed-title] > span::after {
+    content: "";
+    position: absolute;
+    width: 2px;
+    height: 0.85em;
+    margin-inline-start: 2px;
+    background: currentColor;
+    opacity: 0;
+    animation: title-cursor 80ms step-end calc(81ms + var(--letter-index) * 80ms);
+    pointer-events: none;
+  }
+
+  :is(.nav-scroll > a, [data-tag-link]) > span:first-child {
+    display: inline-block;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    :is(.nav-scroll > a, [data-tag-link]):hover > span:first-child,
+    [data-post-link]:hover [data-post-title],
+    :is(#theme-toggle, .site-top a[hreflang]):hover > svg {
+      animation: label-hop 300ms ease-out;
+    }
+  }
+
+  :is(.nav-scroll > a, [data-tag-link]):active > span:first-child,
+  [data-post-link]:active [data-post-title],
+  :is(#theme-toggle, .site-top a[hreflang]):active > svg {
+    animation: none;
+    transform: translateY(2px) scale(0.96);
+  }
+}
+
+@keyframes title-letter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes title-cursor {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes label-hop {
+  35% { transform: translateY(-4px) rotate(-1deg); }
+  70% { transform: translateY(1px); }
+}

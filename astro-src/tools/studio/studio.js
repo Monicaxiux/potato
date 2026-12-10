@@ -1,0 +1,309 @@
+const $ = (id) => document.getElementById(id)
+const fields = ['title', 'body', 'category', 'tags', 'description', 'slug']
+const draftKey = 'potato.studio.draft.v1'
+const body = $('body')
+const frame = $('preview-frame')
+const themeButton = $('theme')
+const themeMedia = matchMedia('(prefers-color-scheme: dark)')
+let chosenTheme
+try {
+  chosenTheme = localStorage.getItem('potato.studio.theme')
+} catch {
+  // Use the system theme when storage is unavailable.
+}
+function applyTheme() {
+  const dark = chosenTheme ? chosenTheme === 'dark' : themeMedia.matches
+  document.documentElement.classList.toggle('dark', dark)
+  const label = dark ? '切换到浅色主题' : '切换到深色主题'
+  themeButton.title = label
+  themeButton.setAttribute('aria-label', label)
+  if (!$('preview-view').hidden) setPreview(true)
+}
+applyTheme()
+themeMedia.addEventListener('change', applyTheme)
+themeButton.addEventListener('click', () => {
+  chosenTheme = document.documentElement.classList.contains('dark') ? 'light' : 'dark'
+  applyTheme()
+  try {
+    localStorage.setItem('potato.studio.theme', chosenTheme)
+  } catch {
+    // The chosen theme still applies on this page.
+  }
+})
+let receipt = null
+let pushing = false
+let previewRequest = 0
+
+const now = new Date()
+$('today').dateTime = now.toLocaleDateString('sv-SE')
+$('today').textContent = now.toLocaleDateString('sv-SE')
+
+function values() {
+  return Object.fromEntries(fields.map(id => [id, $(id).value]))
+}
+
+function showSaved(message, problem = false) {
+  $('saved').textContent = message
+  $('saved').classList.toggle('problem', problem)
+}
+
+function saveDraft() {
+  const data = values()
+  const time = new Date()
+  try {
+    localStorage.setItem(draftKey, JSON.stringify({ data, time: time.toISOString(), receipt }))
+    savedAt(time)
+  } catch {
+    showSaved('浏览器保存失败，请复制备份正文', true)
+  }
+}
+
+function savedAt(time) {
+  const clock = time.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false })
+  showSaved('草稿已保存 · ' + clock)
+}
+
+function wordCount() {
+  $('count').textContent = [...body.value.replace(/\s/gu, '')].length.toLocaleString('zh-CN') + ' 字'
+}
+
+function feedback(message) {
+  $('result').textContent = message
+  $('result').hidden = !message
+}
+
+function showReceipt() {
+  feedback('已推送 ' + receipt.commit.slice(0, 7) + '，GitHub Pages 更新后可')
+  const link = document.createElement('a')
+  link.href = receipt.url
+  link.target = '_blank'
+  link.rel = 'noopener noreferrer'
+  link.textContent = '查看文章'
+  $('result').append(link, '。')
+  $('publish').querySelector('span').textContent = '写下一篇'
+}
+
+function changed() {
+  receipt = null
+  feedback('')
+  $('publish').querySelector('span').textContent = '发布并推送'
+  wordCount()
+  saveDraft()
+}
+
+for (const id of fields) $(id).addEventListener('input', changed)
+
+try {
+  const draft = JSON.parse(localStorage.getItem(draftKey))
+  if (draft?.data) {
+    for (const id of fields) if (typeof draft.data[id] === 'string') $(id).value = draft.data[id]
+    savedAt(new Date(draft.time))
+    if (typeof draft.receipt?.commit === 'string' && /^https?:\/\//.test(draft.receipt.url)) {
+      receipt = draft.receipt
+      showReceipt()
+    }
+  }
+} catch {
+  showSaved('无法读取浏览器草稿', true)
+}
+wordCount()
+
+function format(kind) {
+  const { value, selectionStart: start, selectionEnd: end } = body
+  const selected = value.slice(start, end)
+  const prefix = { heading: '## ', list: '- ', quote: '> ' }[kind]
+  let from = start
+  let to = end
+  let insert, offset, length
+  if (prefix) {
+    from = start ? value.lastIndexOf('\n', start - 1) + 1 : 0
+    const newline = value.indexOf('\n', end)
+    to = newline < 0 ? value.length : newline
+    const line = value.slice(from, to) || { heading: '小标题', list: '列表项', quote: '引用文字' }[kind]
+    insert = line.split('\n').map(text => prefix + text).join('\n')
+    offset = prefix.length
+    length = insert.length - offset
+  } else {
+    const middle = selected || { bold: '加粗文字', italic: '斜体文字', link: '链接文字', code: '代码' }[kind]
+    const fence = '`'.repeat(Math.max(3, ...Array.from(middle.matchAll(/`+/g), match => match[0].length + 1)))
+    const [before, after] = {
+      bold: ['**', '**'], italic: ['*', '*'], link: ['[', '](https://example.com)'],
+      code: [(start && value[start - 1] !== '\n' ? '\n' : '') + fence + '\n', '\n' + fence + (value[end] === '\n' ? '' : '\n')],
+    }[kind]
+    insert = before + middle + after
+    offset = kind === 'link' ? before.length + middle.length + 2 : before.length
+    length = kind === 'link' ? 'https://example.com'.length : middle.length
+  }
+  body.focus()
+  body.setRangeText(insert, from, to, 'end')
+  body.setSelectionRange(from + offset, from + offset + length)
+  changed()
+}
+document.querySelectorAll('[data-format]').forEach(button => {
+  button.addEventListener('click', () => format(button.dataset.format))
+})
+
+async function request(path, options) {
+  const response = await fetch(path, options)
+  const result = await response.json()
+  if (!response.ok) throw new Error(result.error || '工作台请求失败。')
+  return result
+}
+
+function post(path, data) {
+  return request(path, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data),
+  })
+}
+
+async function setPreview(active) {
+  const request = ++previewRequest
+  $('write').setAttribute('aria-pressed', String(!active))
+  $('preview').setAttribute('aria-pressed', String(active))
+  $('write-view').hidden = active
+  $('preview-view').hidden = !active
+  if (!active) return
+  frame.hidden = true
+  const hint = $('preview-message')
+  hint.hidden = false
+  hint.textContent = body.value.trim() ? '正在生成预览…' : '写下正文后，可以在这里查看排版。'
+  if (!body.value.trim()) return
+  try {
+    const { html } = await post('/api/preview', { body: body.value })
+    if (request !== previewRequest) return
+    const theme = document.documentElement.classList.contains('dark') ? ' dark' : ''
+    frame.srcdoc = `<!doctype html><html lang="zh-CN" class="handwriting${theme}"><head><meta charset="utf-8">
+      <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${location.origin} 'unsafe-inline'; font-src ${location.origin} data:; img-src https: data:; form-action 'none'; base-uri 'none'">
+      <link rel="stylesheet" href="${location.origin}/blog.css">
+      <style>body{padding:0 .25rem 1rem 0}.prose>:first-child{margin-top:0}.prose pre{overflow-x:auto}
+      .prose table{display:block;overflow-x:auto}</style></head>
+      <body><article class="prose dark:prose-invert">${html}</article></body></html>`
+    frame.hidden = false
+    hint.hidden = true
+  } catch (error) {
+    if (request === previewRequest) hint.textContent = '预览失败，请重新点击预览。' + error.message
+  }
+}
+$('write').addEventListener('click', () => setPreview(false))
+$('preview').addEventListener('click', () => setPreview(true))
+
+function lock(locked) {
+  pushing = locked
+  for (const id of fields) $(id).readOnly = locked
+  for (const button of document.querySelectorAll('[data-format], #publish')) button.disabled = locked
+  $('publish').setAttribute('aria-busy', String(locked))
+}
+
+$('publish').addEventListener('click', async () => {
+  if (pushing) return
+  if (receipt) {
+    for (const id of fields) $(id).value = id === 'category' ? '折腾' : ''
+    changed()
+    setPreview(false)
+    $('title').focus()
+    return
+  }
+  for (const id of ['title', 'body']) {
+    if (!$(id).value.trim()) {
+      setPreview(false)
+      $(id).setCustomValidity(id === 'title' ? '请先填写文章标题。' : '请先填写文章正文。')
+      $(id).focus()
+      $(id).reportValidity()
+      $(id).setCustomValidity('')
+      return
+    }
+  }
+  const data = values()
+  data.tags = [...new Set(data.tags.split(/[,，、]/).map(tag => tag.trim()).filter(Boolean))]
+  saveDraft()
+  lock(true)
+  $('publish').querySelector('span').textContent = '正在发布…'
+  feedback('正在构建博客并推送，请稍候。')
+  try {
+    const result = await post('/api/publish', data)
+    if (typeof result.commit !== 'string' || !/^https?:\/\//.test(result.url)) throw new Error('服务没有返回文章地址，请重试确认推送结果。')
+    receipt = result
+    showReceipt()
+    saveDraft()
+    void loadPosts()
+  } catch (error) {
+    feedback('发布失败。' + error.message)
+    $('publish').querySelector('span').textContent = '重新发布'
+  } finally {
+    lock(false)
+  }
+})
+
+
+const manager = $('post-manager')
+const postList = $('published-posts')
+const managerStatus = $('manager-status')
+const postListStatus = $('post-list-status')
+let deleting = false
+let listRequest = 0
+let postSnapshot
+
+async function removePost(article, row) {
+  if (!window.confirm(`删除《${article.title}》并更新博客？`)) return
+  deleting = true
+  $('post-controls').disabled = true
+  $('close-manager').disabled = true
+  managerStatus.textContent = `正在删除《${article.title}》并推送，请稍候。`
+  try {
+    const { commit } = await post('/api/delete', { path: article.path, blob: article.blob })
+    row.remove()
+    managerStatus.textContent = `已删除《${article.title}》并推送 ${commit.slice(0, 7)}。GitHub Pages 更新后生效。`
+  } catch (error) {
+    managerStatus.textContent = '删除失败。' + error.message
+  } finally {
+    deleting = false
+    $('post-controls').disabled = false
+    $('close-manager').disabled = false
+    $('close-manager').focus()
+    void loadPosts()
+  }
+}
+
+async function loadPosts() {
+  if (deleting) return
+  const id = ++listRequest
+  try {
+    const { posts } = await request('/api/posts')
+    if (id !== listRequest || deleting) return
+    const snapshot = JSON.stringify(posts)
+    if (snapshot === postSnapshot) return
+    postSnapshot = snapshot
+    postList.replaceChildren(...posts.map(article => {
+      const row = document.createElement('li')
+      const title = document.createElement('div')
+      const info = document.createElement('small')
+      const button = document.createElement('button')
+      title.textContent = article.title
+      info.textContent = [article.date, article.path.split('/zh/')[1]].filter(Boolean).join(' · ')
+      title.append(info)
+      button.type = 'button'
+      button.className = 'delete-post'
+      button.textContent = '删除'
+      button.setAttribute('aria-label', `删除《${article.title}》`)
+      button.addEventListener('click', () => removePost(article, row))
+      row.append(title, button)
+      return row
+    }))
+    postListStatus.textContent = posts.length ? '' : '暂无已发布文章。'
+  } catch {
+    if (id === listRequest && !postSnapshot) postListStatus.textContent = '暂时读不到文章列表，工作台会自动重试。'
+  }
+}
+
+$('manage').addEventListener('click', () => manager.showModal())
+void loadPosts()
+setInterval(() => {
+  if (!document.hidden) void loadPosts()
+}, 30_000)
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) void loadPosts()
+})
+$('close-manager').addEventListener('click', () => manager.close())
+manager.addEventListener('cancel', event => {
+  if (deleting) event.preventDefault()
+})

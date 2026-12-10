@@ -76,6 +76,14 @@ const canonical =
         document.documentElement.classList.toggle('dark', theme === 'dark')
       }
       setTheme()
+      try {
+        if (!sessionStorage.getItem('site-title-seen')) {
+          sessionStorage.setItem('site-title-seen', '1')
+          document.documentElement.setAttribute('data-title-intro', '')
+        }
+      } catch {
+        // Storage may be unavailable. The title stays visible.
+      }
       document.addEventListener('astro:before-swap', (event) => {
         const root = event.newDocument?.documentElement
         if (!root) return
@@ -144,3 +152,37 @@ const canonical =
     </script>
   </body>
 </html>
+
+<script>
+  document.addEventListener('astro:before-swap', (event) => {
+    if (
+      event.navigationType !== 'push' ||
+      !event.sourceElement?.matches('[data-post-link]') ||
+      !event.newDocument.querySelector('[data-return-to-post-list]')
+    ) return
+
+    document.addEventListener('astro:after-swap', () => {
+      history.replaceState({ ...history.state, postListFrom: event.from.href }, '')
+    }, { once: true })
+  })
+
+  document.addEventListener('astro:page-load', () => {
+    const link = document.querySelector<HTMLAnchorElement>('[data-return-to-post-list]')
+    const from = history.state?.postListFrom
+    if (link && typeof from === 'string') link.href = from
+  })
+
+  document.addEventListener('click', (event) => {
+    if (
+      event.defaultPrevented || event.button !== 0 ||
+      event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ||
+      !(event.target instanceof Element)
+    ) return
+
+    const link = event.target.closest<HTMLAnchorElement>('[data-return-to-post-list], .nav-scroll a')
+    if (link && link.href === history.state?.postListFrom) {
+      event.preventDefault()
+      history.back()
+    }
+  }, true)
+</script>

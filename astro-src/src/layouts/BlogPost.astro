@@ -111,5 +111,12 @@ const modifiedLabel = modified?.isValid()
     </Prose>
     <PostTerms tags={tags} />
   </article>
+  <a
+    href={getRelativeLocaleUrl(lang, 'posts')}
+    data-return-to-post-list
+    class="mt-8 inline-block text-sm text-muted underline-offset-4 hover:underline dark:text-muted-soft"
+  >
+    ← {t('post.backToList')}
+  </a>
   <TableOfContents headings={headings} />
 </Layout>

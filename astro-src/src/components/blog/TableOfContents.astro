@@ -231,7 +231,11 @@ const items = headings.filter(
       const current = ++scrollId
       if (!target.hasAttribute('tabindex'))
         target.setAttribute('tabindex', '-1')
-      history.pushState(null, '', href)
+      if (history.state?.postListFrom) {
+        history.replaceState(history.state, '', href)
+      } else {
+        history.pushState(null, '', href)
+      }
       await scrollToTarget(target)
       if (current !== scrollId) return
       target.focus({ preventScroll: true })

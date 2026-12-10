@@ -20,13 +20,31 @@ docs/          设计与实施文档
 
 ## 写作
 
+### 本地发文工作台
+
+在这台 Mac 上打开 [发文工作台](http://127.0.0.1:4783/)，填写标题和正文，可用工具栏排版、切换预览，再点击发布。草稿保存在当前浏览器里，建议用同一浏览器和地址继续写。
+
+工作台在当前用户登录 macOS 后自动启动。需要重新安装自启动服务时，在仓库根目录运行 `bun astro-src/tools/studio/install-macos.mjs`。服务日志在 `~/Library/Logs/local.potetou.blog-studio.log`。
+
+发布按钮会从 GitHub 最新的 `main` 创建独立工作目录，生成简繁文章页并推送到 `origin/main`。当前仓库里未提交的改动会留在本机。推送成功后，GitHub Pages 还需要一点时间更新线上页面。
+
+点击工作台的「管理文章」，可以从已发布列表中选中一篇文章，确认删除并推送。GitHub Pages 构建完成后，简繁页面和订阅源会同步更新。
+
+### 命令行写作
+
 ```bash
 cd astro-src
 bun install          # 首次
 bun run dev          # 本地预览 http://localhost:4321/potato/
 ```
 
-在 `astro-src/src/content/blog/zh/` 新建 Markdown 文件，文件名就是文章 slug：
+一行生成带 frontmatter 的文件，文件名就是文章 slug（第二个参数可省略，中文标题直接当 slug）：
+
+```bash
+bun run new -- "标题" [slug]
+```
+
+也可以手建 `astro-src/src/content/blog/zh/<slug>.md`：
 
 ```markdown
 ---
