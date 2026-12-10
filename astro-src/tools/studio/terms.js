@@ -12,10 +12,8 @@ export function setupTerms({ post, changed, loadPosts }) {
   const manage = get('manage-terms')
   const pickers = Object.fromEntries(kinds.map(kind => [kind, {
     input: get(kind),
-    menu: get(kind + '-options'),
-    chips: get(kind + '-selected'),
+    panel: get(kind + '-picker'),
     selected: [],
-    active: -1,
   }]))
   let catalog = { tags: [] }
   let busy = false
@@ -24,79 +22,56 @@ export function setupTerms({ post, changed, loadPosts }) {
   function updateLocks() {
     manage.disabled = busy || locked
     controls.disabled = busy
-    closeManager.disabled = busy
-    for (const { input, chips } of Object.values(pickers)) {
-      input.readOnly = busy || locked
-      for (const button of chips.querySelectorAll('button')) button.disabled = busy || locked
+    closeManager.disabled = busy || locked
+    for (const kind of kinds) {
+      const picker = pickers[kind]
+      picker.input.readOnly = busy || locked
+      for (const chip of picker.panel.querySelectorAll('button')) chip.disabled = busy || locked
     }
   }
 
-  function closePicker(picker) {
-    picker.menu.hidden = true
-    picker.active = -1
-    picker.input.setAttribute('aria-expanded', 'false')
-    picker.input.removeAttribute('aria-activedescendant')
-  }
-
-  function renderChips(kind) {
+  // 已选和候选放在同一条横向列表里：选中的高亮，没选的普通。
+  function renderPicker(kind) {
     const picker = pickers[kind]
-    picker.chips.replaceChildren(...picker.selected.map(name => {
-      const button = document.createElement('button')
-      button.type = 'button'
-      button.textContent = name + ' ×'
-      button.setAttribute('aria-label', `移除${labels[kind]}「${name}」`)
-      button.disabled = busy || locked
-      button.addEventListener('click', () => {
-        picker.selected = picker.selected.filter(item => item !== name)
-        renderChips(kind)
-        changed()
-        picker.input.focus()
-      })
-      return button
+    const names = new Map()
+    for (const term of catalog[kind]) names.set(keyFor(term.name), term.name)
+    for (const name of picker.selected) if (!names.has(keyFor(name))) names.set(keyFor(name), name)
+    picker.panel.replaceChildren(...[...names.entries()].map(([key, name]) => {
+      const chip = document.createElement('button')
+      chip.type = 'button'
+      chip.className = 'tag-chip'
+      chip.textContent = name
+      chip.setAttribute('aria-pressed', String(picker.selected.some(item => keyFor(item) === key)))
+      chip.disabled = busy || locked
+      chip.addEventListener('click', () => toggle(kind, name))
+      return chip
     }))
-  }
-
-  function renderOptions(kind) {
-    const picker = pickers[kind]
-    const value = picker.input.value.trim()
-    const termKey = keyFor(value)
-    const options = catalog[kind].filter(term => !value || keyFor(term.name).includes(termKey))
-      .map(term => ({ name: term.name, label: term.name }))
-    if (value && !options.some(term => keyFor(term.name) === termKey)) {
-      options.push({ name: value, label: `新建并选用「${value}」` })
-    }
-    picker.active = -1
-    picker.input.removeAttribute('aria-activedescendant')
-    picker.menu.replaceChildren(...options.map(({ name, label }, index) => {
-      const item = document.createElement('li')
-      item.id = `${kind}-option-${index}`
-      item.setAttribute('role', 'option')
-      item.setAttribute('aria-selected', String(picker.selected.some(term => keyFor(term) === keyFor(name))))
-      item.textContent = label
-      item.dataset.name = name
-      return item
-    }))
-    if (!options.length) {
-      const hint = document.createElement('li')
-      hint.textContent = '输入名称以新建' + labels[kind]
-      hint.className = 'term-empty'
-      picker.menu.append(hint)
+    if (!names.size) {
+      const hint = document.createElement('p')
+      hint.className = 'tag-empty'
+      hint.textContent = '还没有标签，在左边输入后回车新建'
+      picker.panel.append(hint)
     }
   }
 
-  function openPicker(kind) {
-    const picker = pickers[kind]
+  function toggle(kind, name) {
     if (busy || locked) return
-    picker.menu.hidden = false
-    picker.input.setAttribute('aria-expanded', 'true')
-    renderOptions(kind)
+    const picker = pickers[kind]
+    const key = keyFor(name)
+    if (picker.selected.some(item => keyFor(item) === key)) {
+      picker.selected = picker.selected.filter(item => keyFor(item) !== key)
+    } else {
+      picker.selected.push(name)
+    }
+    renderPicker(kind)
+    changed()
   }
 
   function receive(terms) {
     if (JSON.stringify(catalog) === JSON.stringify(terms)) return
     catalog = terms
     if (manager.open) renderCatalog()
-    for (const kind of kinds) if (!pickers[kind].menu.hidden) renderOptions(kind)
+    for (const kind of kinds) renderPicker(kind)
   }
 
   async function editTerm(endpoint, data, status) {
@@ -120,63 +95,32 @@ export function setupTerms({ post, changed, loadPosts }) {
   }
 
   let selectionTask
+  // 输入框里的名字：已存在就直接选中，不存在就先建出来。
   async function choose(kind, value) {
     const picker = pickers[kind]
     const existing = catalog[kind].find(term => keyFor(term.name) === keyFor(value))
     let name = existing?.name
-    closePicker(picker)
     if (!name) {
       const result = await editTerm('create', { kind, name: value }, feedback)
       if (!result) return false
       name = result.name
     }
     picker.input.value = ''
-    if (!picker.selected.some(tag => keyFor(tag) === keyFor(name))) picker.selected.push(name)
-    renderChips(kind)
+    if (!picker.selected.some(item => keyFor(item) === keyFor(name))) picker.selected.push(name)
+    renderPicker(kind)
     changed()
     return true
   }
 
-  function select(kind, value) {
-    if (!selectionTask && value.trim()) {
-      selectionTask = choose(kind, value.trim()).finally(() => { selectionTask = undefined })
-    }
-  }
-
   for (const kind of kinds) {
     const picker = pickers[kind]
-    const { input, menu } = picker
-    input.addEventListener('focus', () => openPicker(kind))
-    input.addEventListener('click', () => openPicker(kind))
-    input.addEventListener('input', () => openPicker(kind))
-    menu.addEventListener('mousedown', event => event.preventDefault())
-    menu.addEventListener('click', event => {
-      const option = event.target.closest('[data-name]')
-      if (option && !busy && !locked) select(kind, option.dataset.name)
-    })
-    document.addEventListener('click', event => {
-      if (!input.closest('.term-field').contains(event.target)) closePicker(picker)
-    })
-    input.addEventListener('keydown', event => {
+    picker.input.addEventListener('keydown', event => {
       if (event.isComposing || busy || locked) return
-      if (event.key === 'Escape' || event.key === 'Tab') {
-        closePicker(picker)
-      } else if (event.key === 'Enter') {
-        event.preventDefault()
-        select(kind, menu.children[picker.active]?.dataset.name ?? input.value)
-      } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-        event.preventDefault()
-        if (menu.hidden) openPicker(kind)
-        const options = menu.querySelectorAll('[role=option]')
-        if (!options.length) return
-        options[picker.active]?.classList.remove('active')
-        const offset = event.key === 'ArrowDown' ? 1 : -1
-        picker.active = Math.max(0, Math.min(options.length - 1, picker.active + offset))
-        const active = options[picker.active]
-        input.setAttribute('aria-activedescendant', active.id)
-        active.classList.add('active')
-        active.scrollIntoView({ block: 'nearest' })
-      }
+      if (event.key !== 'Enter') return
+      event.preventDefault()
+      const value = picker.input.value.trim()
+      if (!value || selectionTask) return
+      selectionTask = choose(kind, value).finally(() => { selectionTask = undefined })
     })
   }
 
@@ -207,7 +151,7 @@ export function setupTerms({ post, changed, loadPosts }) {
           const keep = picker.selected.filter(name => keyFor(name) !== keyFor(term.name))
           if (keep.length !== picker.selected.length) {
             picker.selected = keep
-            renderChips(kind)
+            renderPicker(kind)
             changed()
           }
           message.textContent = result.commit ? `已删除并推送 · ${result.commit.slice(0, 7)}` : '已删除'
@@ -255,13 +199,11 @@ export function setupTerms({ post, changed, loadPosts }) {
       pickers.tags.selected = Array.isArray(tags) ? [...new Set(tags.filter(tag => typeof tag === 'string').map(tag => tag.trim()).filter(Boolean))] : []
       for (const kind of kinds) {
         pickers[kind].input.value = ''
-        closePicker(pickers[kind])
-        renderChips(kind)
+        renderPicker(kind)
       }
     },
     setLocked(value) {
       locked = value
-      for (const picker of Object.values(pickers)) closePicker(picker)
       updateLocks()
     },
     async commitInputs() {

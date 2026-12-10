@@ -94,9 +94,14 @@ export function fetchMain() {
 }
 
 async function trackedPosts(git, ref) {
-  const tree = await git(['ls-tree', '-r', '-z', ref, '--', postsDir])
+  return trackedPostsOf(git, ref, postsDir)
+}
+
+async function trackedPostsOf(git, ref, dir) {
+  const tree = await git(['ls-tree', '-r', '-z', ref, '--', dir])
+  const pattern = dir === postsDir || dir === photosDir ? /^100(?:644|755) blob ([a-f0-9]+)\t(.+\.mdx?)$/u : /^100(?:644|755) blob ([a-f0-9]+)\t(.+)$/u
   return tree.split('\0').flatMap(line => {
-    const entry = /^100(?:644|755) blob ([a-f0-9]+)\t(.+\.mdx?)$/u.exec(line)
+    const entry = pattern.exec(line)
     return entry ? [{ path: entry[2], blob: entry[1] }] : []
   })
 }
@@ -182,6 +187,29 @@ export async function createTerm(data) {
 }
 
 let cachedPosts
+export async function listPhotos() {
+  const ref = await repoGit(['rev-parse', remoteMain])
+  const tree = await repoGit(['ls-tree', '-r', '-z', ref, '--', photosDir])
+  const entries = tree.split('\0').flatMap(line => {
+    const entry = /^100(?:644|755) blob ([a-f0-9]+)\t(.+\.mdx?)$/u.exec(line)
+    return entry ? [{ path: entry[2], blob: entry[1] }] : []
+  })
+  const photos = []
+  for (const entry of entries) {
+    const data = metadata(await repoGit(['show', entry.blob]))
+    if (data.draft === true) continue
+    photos.push({
+      path: entry.path,
+      blob: entry.blob,
+      title: typeof data.title === 'string' ? data.title : entry.path.slice(photosDir.length),
+      description: typeof data.description === 'string' ? data.description : '',
+      takenAt: String(data.takenAt ?? '').slice(0, 16).replace('T', ' '),
+      photo: typeof data.photo === 'string' ? data.photo : '',
+    })
+  }
+  return photos.sort((a, b) => b.takenAt.localeCompare(a.takenAt))
+}
+
 export async function listPosts() {
   const ref = await repoGit(['rev-parse', remoteMain])
   if (cachedPosts?.ref !== ref) {
@@ -359,6 +387,29 @@ function spreadTakenAt(value) {
   if (Number.isNaN(date.valueOf())) fail('请填写有效的拍摄时间。')
   // 保留原样的本地时间，不做时区换算。
   return trimmed.length === 10 ? `${trimmed}T00:00` : trimmed
+}
+
+export async function deletePhoto(selection) {
+  const { path, blob } = selection ?? {}
+  if (typeof path !== 'string' || !path.startsWith(photosDir) || typeof blob !== 'string' || !/^[a-f0-9]{40}$/.test(blob))
+    fail('请选择照片列表中的一张照片。')
+  return withWorktree(async (dir, git) => {
+    const entry = (await trackedPostsOf(git, 'HEAD', photosDir)).find(item => item.path === path)
+    if (!entry) fail('这张照片已不存在，请刷新列表。', 404)
+    if (entry.blob !== blob) fail('这张照片已有更新，请刷新列表后重新确认。', 409)
+    const raw = await git(['show', entry.blob])
+    const data = metadata(raw)
+    // 图片文件跟着一起删，否则会留下没人引用的孤图。
+    const assetMatch = /^"\.\.\/\.\.\/\.\.\/(assets\/photos\/.+)"$/.exec(String(data.photo ?? '').trim())
+    const changes = [path]
+    if (assetMatch) {
+      const assetPath = 'astro-src/src/' + assetMatch[1]
+      if ((await trackedPostsOf(git, 'HEAD', 'astro-src/src/assets/photos/')).some(item => item.path === assetPath)) changes.push(assetPath)
+    }
+    for (const item of changes) await rm(join(dir, item))
+    const commit = await ship(dir, git, changes, `photo: 删除 ${data.title || path.slice(photosDir.length)}`)
+    return { commit }
+  })
 }
 
 export async function deletePost(selection) {

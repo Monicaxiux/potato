@@ -4,7 +4,6 @@ const $ = (id) => document.getElementById(id)
 const fields = ['title', 'body']
 const draftKey = 'potato.studio.draft.v1'
 const body = $('body')
-const frame = $('preview-frame')
 const themeButton = $('theme')
 const themeMedia = matchMedia('(prefers-color-scheme: dark)')
 let chosenTheme
@@ -19,8 +18,8 @@ function applyTheme() {
   const label = dark ? '切换到浅色主题' : '切换到深色主题'
   themeButton.title = label
   themeButton.setAttribute('aria-label', label)
-  if (!$('preview-view').hidden) setPreview(true)
-  if (!$('photo-view').hidden) setPreview(false, 'photo')
+  // 切主题后按当前页签重绘，摄影视图的预览图也会跟着换色。
+  if (!$('photo-view').hidden) setView('photo')
 }
 applyTheme()
 themeMedia.addEventListener('change', applyTheme)
@@ -35,7 +34,6 @@ themeButton.addEventListener('click', () => {
 })
 let receipt = null
 let pushing = false
-let previewRequest = 0
 const terms = setupTerms({ post, changed, loadPosts })
 
 const now = new Date()
@@ -176,46 +174,16 @@ async function post(path, data) {
 }
 
 function setView(view) {
-  return view === 'preview' ? setPreview(true) : setPreview(false, view)
-}
-
-async function setPreview(active, view = active ? 'preview' : 'write') {
-  const request = ++previewRequest
   $('write').setAttribute('aria-pressed', String(view === 'write'))
-  $('preview').setAttribute('aria-pressed', String(view === 'preview'))
   $('photograph').setAttribute('aria-pressed', String(view === 'photo'))
   $('write-view').hidden = view !== 'write'
-  $('preview-view').hidden = view !== 'preview'
   $('photo-view').hidden = view !== 'photo'
   // 文章专用的标题、标签、发布区在摄影页签里没有意义，整块收起来。
   const photoMode = view === 'photo'
   for (const block of document.querySelectorAll('[data-article-only]')) block.hidden = photoMode
   document.querySelector('.editor')?.classList.toggle('is-photo', photoMode)
-  if (!active) return
-  frame.hidden = true
-  const hint = $('preview-message')
-  hint.hidden = false
-  hint.textContent = body.value.trim() ? '正在生成预览…' : '写下正文后，可以在这里查看排版。'
-  if (!body.value.trim()) return
-  try {
-    const { html, stylesheet } = await post('/api/preview', { body: body.value })
-    if (request !== previewRequest) return
-    const theme = document.documentElement.classList.contains('dark') ? ' dark' : ''
-    const styles = new URL(stylesheet || '/blog.css', location.origin)
-    frame.srcdoc = `<!doctype html><html lang="zh-CN" class="handwriting${theme}"><head><meta charset="utf-8">
-      <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${styles.origin} 'unsafe-inline'; font-src ${styles.origin} data:; img-src https: data:; form-action 'none'; base-uri 'none'">
-      <link rel="stylesheet" href="${styles.href}">
-      <style>body{padding:0 .25rem 1rem 0}.prose>:first-child{margin-top:0}.prose pre{overflow-x:auto}
-      .prose table{display:block;overflow-x:auto}</style></head>
-      <body><article class="prose dark:prose-invert">${html}</article></body></html>`
-    frame.hidden = false
-    hint.hidden = true
-  } catch (error) {
-    if (request === previewRequest) hint.textContent = '预览失败，请重新点击预览。' + error.message
-  }
 }
 $('write').addEventListener('click', () => setView('write'))
-$('preview').addEventListener('click', () => setView('preview'))
 $('photograph').addEventListener('click', () => setView('photo'))
 
 function lock(locked) {
@@ -232,13 +200,13 @@ $('publish').addEventListener('click', async () => {
     for (const id of fields) $(id).value = ''
     terms.restore({})
     changed()
-    setPreview(false)
+    setView('write')
     $('title').focus()
     return
   }
   for (const id of ['title', 'body']) {
     if (!$(id).value.trim()) {
-      setPreview(false)
+      setView('write')
       $(id).setCustomValidity(id === 'title' ? '请先填写文章标题。' : '请先填写文章正文。')
       $(id).focus()
       $(id).reportValidity()
@@ -253,7 +221,7 @@ $('publish').addEventListener('click', async () => {
   }
   if (!terms.values().tags.length) {
     lock(false)
-    setPreview(false)
+    setView('write')
     $('tags').setCustomValidity('请至少选择一个标签。')
     $('tags').focus()
     $('tags').reportValidity()
@@ -475,4 +443,79 @@ $('publish-photo').addEventListener('click', async () => {
   } finally {
     button.disabled = false
   }
+})
+
+// ---- 管理照片 ----
+const photoManager = $('photo-manager')
+const photoList = $('published-photos')
+const photoListStatus = $('photo-list-status')
+const photoManagerStatus = $('photo-manager-status')
+let photos = []
+let deletingPhoto = false
+
+function renderPhotos() {
+  photoList.replaceChildren(...photos.map(item => {
+    const row = document.createElement('li')
+    const title = document.createElement('div')
+    const info = document.createElement('small')
+    const button = document.createElement('button')
+    title.textContent = item.title
+    info.textContent = [item.takenAt, item.description].filter(Boolean).join(' · ')
+    title.append(info)
+    button.type = 'button'
+    button.className = 'delete-post'
+    button.textContent = '删除'
+    button.setAttribute('aria-label', `删除照片「${item.title}」`)
+    button.disabled = deletingPhoto
+    button.addEventListener('click', () => removePhoto(item))
+    row.append(title, button)
+    return row
+  }))
+  photoListStatus.textContent = photos.length ? '' : '还没有照片。'
+}
+
+async function loadPhotos() {
+  if (deletingPhoto) return
+  try {
+    const { photos: list } = await request('/api/photos')
+    if (deletingPhoto) return
+    photos = list
+    renderPhotos()
+  } catch (error) {
+    photoListStatus.textContent = '读不到照片列表，稍后重试。'
+  }
+}
+
+async function removePhoto(item) {
+  if (!window.confirm(`删除照片「${item.title}」并更新博客？图片文件也会一起删掉。`)) return
+  deletingPhoto = true
+  renderPhotos()
+  $('close-photo-manager').disabled = true
+  photoManagerStatus.textContent = `正在删除「${item.title}」并推送，请稍候。`
+  try {
+    const { commit } = await post('/api/delete-photo', { path: item.path, blob: item.blob })
+    photos = photos.filter(photo => photo.path !== item.path)
+    renderPhotos()
+    photoManagerStatus.textContent = `已删除「${item.title}」并推送 ${commit.slice(0, 7)}。GitHub Pages 更新后生效。`
+  } catch (error) {
+    photoManagerStatus.textContent = '删除失败。' + error.message
+  } finally {
+    deletingPhoto = false
+    renderPhotos()
+    $('close-photo-manager').disabled = false
+    $('close-photo-manager').focus()
+  }
+}
+
+$('manage-photos').addEventListener('click', () => {
+  photoManagerStatus.textContent = ''
+  photoListStatus.textContent = '正在准备照片列表…'
+  photoList.replaceChildren()
+  photos = []
+  photoManager.showModal()
+  void loadPhotos()
+})
+$('close-photo-manager').addEventListener('click', () => photoManager.close())
+photoManager.addEventListener('cancel', event => {
+  if (deletingPhoto) event.preventDefault()
 })

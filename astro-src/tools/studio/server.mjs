@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { markdownToHtml } from 'satteri'
-import { createTerm, deletePost, deleteTerm, fetchMain, listPosts, listTerms, publish, publishPhoto } from './publish.mjs'
+import { createTerm, deletePhoto, deletePost, deleteTerm, fetchMain, listPhotos, listPosts, listTerms, publish, publishPhoto } from './publish.mjs'
 
 const port = Number(process.env.STUDIO_PORT || 4783)
 const host = `127.0.0.1:${port}`
@@ -87,7 +87,10 @@ createServer(async (req, res) => {
       const posts = await listPosts()
       return res.end(JSON.stringify({ posts, terms: await listTerms(posts) }))
     }
-    const actions = { '/api/publish': publish, '/api/photograph': publishPhoto, '/api/delete': deletePost, '/api/create-term': createTerm, '/api/delete-term': deleteTerm }
+    if (path === '/api/photos' && req.method === 'GET') {
+      return res.end(JSON.stringify({ photos: await listPhotos() }))
+    }
+    const actions = { '/api/publish': publish, '/api/photograph': publishPhoto, '/api/delete': deletePost, '/api/delete-photo': deletePhoto, '/api/create-term': createTerm, '/api/delete-term': deleteTerm }
     if (path !== '/api/preview' && !Object.hasOwn(actions, path)) fail(404, '页面不存在。')
     if (req.method !== 'POST') fail(405, '此操作需要 POST 请求。')
     if (req.headers.origin !== `http://${host}`) fail(403, '请从本机工作台操作。')
