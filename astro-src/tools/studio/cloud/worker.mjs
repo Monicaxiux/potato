@@ -1,12 +1,11 @@
 import { Marked } from 'marked'
 import { parseDocument } from 'yaml'
 import { allowed } from './access.mjs'
-import { commitFiles, createBlob, fail, postsDirectory, readHead, readPaths, readSources, readTree } from './github.mjs'
+import { commitFiles, createBlob, fail, photosDirectory, postsDirectory, readHead, readPaths, readSources, readTree } from './github.mjs'
 
 const markdown = new Marked({ gfm: true, renderer: { html: () => '' } })
 const blog = 'https://monicaxiux.github.io/potato/'
 const reserved = ['index', 'page', 'tag', 'category']
-const photosDirectory = 'astro-src/src/content/photos/zh/'
 const photoAssetsDirectory = 'astro-src/src/assets/photos/'
 const frontmatter = /^(?:\uFEFF)?---[ \t]*\r?\n([\s\S]*?)(?:^|\n)---[ \t]*(?:\r?\n|$)/
 const termKey = name => name.trim().toLocaleLowerCase().replace(/[\\/]+/g, '-').replace(/\s+/g, '-')
@@ -36,7 +35,19 @@ async function currentPosts(token) {
   if (postsCache?.head !== head) {
     const tree = await readTree(token, head)
     const posts = (await readSources(token, tree)).map(parsePost)
-    postsCache = { ...tree, posts }
+    const photoTree = await readTree(token, head, photosDirectory)
+    const photos = (await readSources(token, photoTree)).map(file => {
+      const data = parseDocument(/^(?:\uFEFF)?---[ \t]*\r?\n([\s\S]*?)(?:^|\n)---[ \t]*(?:\r?\n|$)/.exec(file.raw)?.[1] ?? '')?.toJS() ?? {}
+      return {
+        ...file,
+        title: typeof data.title === 'string' ? data.title : file.path.slice(photosDirectory.length),
+        description: typeof data.description === 'string' ? data.description : '',
+        takenAt: String(data.takenAt ?? '').slice(0, 16).replace('T', ' '),
+        photo: typeof data.photo === 'string' ? data.photo : '',
+        draft: data.draft === true,
+      }
+    }).filter(item => !item.draft)
+    postsCache = { ...tree, posts, photos }
   }
   return postsCache
 }
@@ -53,7 +64,13 @@ function termsOf(post) {
 
 export async function snapshot(token) {
   const state = await currentPosts(token)
-  return { posts: publishedPosts(state), head: state.head }
+  return { posts: publishedPosts(state), photos: publishedPhotos(state), head: state.head }
+}
+
+function publishedPhotos(state) {
+  return state.photos
+    .map(({ path, sha, title, description, takenAt, photo }) => ({ path, blob: sha, title, description, takenAt, photo }))
+    .sort((a, b) => b.takenAt.localeCompare(a.takenAt))
 }
 
 async function listTerms(env, posts) {
@@ -204,8 +221,22 @@ async function photograph(data, token) {
   return { commit, path: photoPath }
 }
 
+// 删照片：Markdown 和图片一起删，免得留下没人引用的孤图。
+async function deletePhoto(data, token) {
+  const state = await currentPosts(token)
+  const item = state.photos.find(photo => photo.path === data?.path)
+  if (!item) return { commit: state.head }
+  if (item.sha !== data.blob) fail('照片内容已有更新，请刷新后重试。', 409)
+  const changes = [{ path: item.path, mode: item.mode, type: 'blob', sha: null }]
+  const assetMatch = /^"\.\.\/\.\.\/\.\.\/(assets\/photos\/.+)"$/.exec(item.photo.trim())
+  if (assetMatch) changes.push({ path: 'astro-src/src/' + assetMatch[1], mode: '100644', type: 'blob', sha: null })
+  const commit = await commitFiles(token, state, changes, 'photo: 删除 ' + (item.title || item.path.slice(photosDirectory.length)))
+  return { commit }
+}
+
 const mutations = {
   'publish': publishArticle,
+  'delete-photo': deletePhoto,
   'photograph': photograph,
   'delete': deleteArticle,
   'delete-term': removeTerm,
@@ -216,10 +247,26 @@ export async function runMutation(action, data, token) {
   return mutations[action](data, token)
 }
 
+function snapshotData(env) {
+  return env.DB.prepare('SELECT data FROM studio_snapshot WHERE id = 1').first()
+}
+
+// 旧快照只存了文章数组，读出时两种形状都要认。
+function splitSnapshot(data) {
+  const parsed = JSON.parse(data)
+  return Array.isArray(parsed) ? { posts: parsed, photos: [] } : { posts: parsed.posts ?? [], photos: parsed.photos ?? [] }
+}
+
 async function localPosts(env) {
-  const row = await env.DB.prepare("SELECT data FROM studio_snapshot WHERE id = 1").first()
+  const row = await snapshotData(env)
   if (!row) fail('文章列表正在初始化，请稍候刷新。', 503)
-  return JSON.parse(row.data)
+  return splitSnapshot(row.data).posts
+}
+
+async function localPhotos(env) {
+  const row = await snapshotData(env)
+  if (!row) fail('照片列表正在初始化，请稍候刷新。', 503)
+  return splitSnapshot(row.data).photos
 }
 
 async function createTerm(data, env, posts) {
@@ -296,9 +343,9 @@ async function relay(request, env) {
     return Response.json({ job, head: state?.head })
   }
   if (request.method !== 'POST') return new Response(null, { status: 405 })
-  const { posts, head, id, status, result } = await readJSON(request)
+  const { posts, photos, head, id, status, result } = await readJSON(request)
   if (!Array.isArray(posts) || !/^[a-f0-9]{40}$/.test(head) || !['done', 'failed'].includes(status)) fail('队列结果不完整。')
-  const writes = [env.DB.prepare('INSERT OR REPLACE INTO studio_snapshot (id, data, head) VALUES (1, ?, ?)').bind(JSON.stringify(posts), head)]
+  const writes = [env.DB.prepare('INSERT OR REPLACE INTO studio_snapshot (id, data, head) VALUES (1, ?, ?)').bind(JSON.stringify({ posts, photos: photos ?? [] }), head)]
   if (id) {
     const job = await env.DB.prepare("SELECT action, payload FROM studio_jobs WHERE id = ? AND status = 'pending'").bind(id).first()
     if (job?.action === 'delete-term' && status === 'done') {
@@ -341,6 +388,9 @@ export default {
       if (pathname === '/api/posts' && request.method === 'GET') {
         const posts = await localPosts(env)
         return json({ posts, terms: await listTerms(env, posts) })
+      }
+      if (pathname === '/api/photos' && request.method === 'GET') {
+        return json({ photos: await localPhotos(env) })
       }
       if (request.method === 'GET' && /^\/api\/jobs\/[a-f0-9-]{36}$/.test(pathname))
         return json(await jobResult(pathname.split('/').at(-1), env))

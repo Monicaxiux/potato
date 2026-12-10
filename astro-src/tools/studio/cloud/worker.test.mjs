@@ -32,6 +32,8 @@ const env = {
 }
 const head = 'a'.repeat(40)
 const post = 'astro-src/src/content/blog/zh/已有文章.md'
+const photo = 'astro-src/src/content/photos/zh/已有照片.md'
+const photoSha = 'e'.repeat(40)
 const sha = 'b'.repeat(40)
 const seed = [{title:'已有文章',date:'2026-12-10',path:post,blob:sha,tags:['Astro']}]
 let commitParents
@@ -46,10 +48,16 @@ globalThis.fetch = async (url, options) => {
   assert.equal(options.headers.Authorization, 'Bearer test-only')
   if (target.pathname.endsWith('/git/ref/heads/main')) return Response.json({ object: { sha: head } })
   if (target.pathname.endsWith('/git/commits/' + head)) return Response.json({ tree: { sha } })
-  if (target.pathname.endsWith('/git/trees/' + sha)) return Response.json({ tree: [{ path: post, sha, type: 'blob', mode: '100644' }] })
+  if (target.pathname.endsWith('/git/trees/' + sha)) return Response.json({ tree: [
+    { path: post, sha, type: 'blob', mode: '100644' },
+    { path: photo, sha: photoSha, type: 'blob', mode: '100644' },
+  ] })
   if (target.pathname === '/graphql') {
-    assert.ok(body.query.includes(head + ':' + post))
-    return Response.json({ data: { repository: { p0: { oid: sha, text: '---\ntitle: 已有文章\ntags: [Astro]\npubDate: 2026-12-10\n---\n正文' } } } })
+    const asksPhoto = body.query.includes(head + ':' + photo)
+    assert.ok(body.query.includes(head + ':' + (asksPhoto ? photo : post)))
+    return Response.json({ data: { repository: asksPhoto
+      ? { p0: { oid: photoSha, text: '---\ntitle: 已有照片\ndescription: 说明\ntakenAt: 2024-05-10T14:42\nphoto: "../../../assets/photos/x.jpg"\n---\n' } }
+      : { p0: { oid: sha, text: '---\ntitle: 已有文章\ntags: [Astro]\npubDate: 2026-12-10\n---\n正文' } } } })
   }
   if (target.pathname.endsWith('/git/blobs')) {
     pendingBlob = body
@@ -103,6 +111,13 @@ assert.equal((await app.fetch(new Request(origin + '/api/runner', { headers: {
 } }), env)).status, 200)
 assert.equal((await request('/api/runner')).status, 403)
 assert.deepEqual((await snapshot('test-only')).posts, seed)
+const shotSnapshot = await snapshot('test-only')
+assert.deepEqual(shotSnapshot.photos.map(p => ({ title: p.title, takenAt: p.takenAt })), [{ title: '已有照片', takenAt: '2024-05-10 14:42' }])
+// 删照片会把 Markdown 和图片一起删
+const photoDeletion = await runMutation('delete-photo', { path: photo, blob: photoSha }, 'test-only')
+assert.ok(photoDeletion.commit)
+assert.ok(pendingTree.some(entry => entry.path === photo && entry.sha === null))
+await assert.rejects(runMutation('delete-photo', { path: photo, blob: '0'.repeat(40) }, 'test-only'), { status: 409 })
 await assert.rejects(runMutation('publish', { title: '无标签', body: '正文', tags: [] }, 'test-only'), { status: 400 })
 const receipt = await runMutation('publish', { title: '新文章', body: '文章正文', tags: ['Astro'] }, 'test-only')
 assert.equal(receipt.url, blog + 'posts/' + encodeURIComponent('新文章') + '/')
@@ -126,4 +141,4 @@ assert.equal(assetEntry.sha, 'd'.repeat(40))
 assert.match(photoEntry.content, /takenAt: 2024-05-10T14:42/)
 assert.match(photoEntry.content, /photo: "\.\.\/\.\.\/\.\.\/assets\/photos\/海边\.jpg"/)
 assert.equal(shot.commit, 'c'.repeat(40))
-console.log('通过：签名登录校验、预览、文章列表、限定仓库的发布、照片发布和防止覆盖新提交')
+console.log('通过：签名登录校验、预览、文章列表、限定仓库的发布、照片发布删除和防止覆盖新提交')

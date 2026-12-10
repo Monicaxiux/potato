@@ -1,6 +1,7 @@
 const apiBase = 'https://api.github.com'
 const repository = '/repos/Monicaxiux/potato'
 export const postsDirectory = 'astro-src/src/content/blog/zh/'
+export const photosDirectory = 'astro-src/src/content/photos/zh/'
 const branch = 'heads/main'
 export function fail(message, status = 400) {
   throw Object.assign(new Error(message), { status })
@@ -32,12 +33,12 @@ export async function readHead(token) {
   return ref.object.sha
 }
 
-export async function readTree(token, head) {
+export async function readTree(token, head, directory = postsDirectory) {
   const commit = await github(repository + '/git/commits/' + head, token)
   const tree = await github(repository + '/git/trees/' + commit.tree.sha + '?recursive=1', token)
   if (tree.truncated) fail('仓库文件列表不完整，操作已暂停。', 503)
   const entries = tree.tree.filter(item => item.type === 'blob' && /^100(?:644|755)$/.test(item.mode) &&
-    item.path.startsWith(postsDirectory) && /\.mdx?$/.test(item.path))
+    item.path.startsWith(directory) && /\.mdx?$/.test(item.path))
   return { head, baseTree: commit.tree.sha, entries }
 }
 

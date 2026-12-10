@@ -36,7 +36,7 @@ if (job) {
     result = { error: error.status ? error.message : 'GitHub 操作失败，请重试。' }
   }
 }
-const { posts, head } = await snapshot(token)
-await relay({ id: job?.id, status, result, posts, head })
+const { posts, photos, head } = await snapshot(token)
+await relay({ id: job?.id, status, result, posts, photos, head })
 console.log('head=' + head)
 console.log('changed=' + Boolean(result?.commit))
