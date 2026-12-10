@@ -2,7 +2,7 @@
 
 https://monicaxiux.github.io/potato/
 
-源码位置：`astro-src/`。根目录里的 HTML/CSS/字体是构建产物，GitHub Pages 从这里发布，不要手改。
+源码位置：`astro-src/`。根目录的 HTML/CSS/字体由构建脚本生成。线上 GitHub Pages 由 GitHub Actions 部署 `astro-src/dist/`。
 
 ## 结构
 
@@ -19,6 +19,8 @@ docs/          设计与实施文档
 主题是 [Astro Air](https://github.com/sun0225SUN/astro-air)（GPL-3.0），许可证见 `astro-src/LICENSE`。页脚保留主题署名与外链。
 
 ## 写作
+
+线上入口和部署维护见 [发文工作台接手说明](docs/post-studio.md)。
 
 ### 本地发文工作台
 
