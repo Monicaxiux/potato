@@ -1,4 +1,5 @@
-import { readFile } from 'node:fs/promises'
+import { readFile, stat } from 'node:fs/promises'
+import { fileURLToPath } from 'node:url'
 import { createServer } from 'node:http'
 import { markdownToHtml } from 'satteri'
 import { createTerm, deletePhoto, deletePost, deleteTerm, fetchMain, listPhotos, listPosts, listTerms, publish, publishPhoto } from './publish.mjs'
@@ -16,6 +17,31 @@ const files = new Map([
 // Use the same stylesheet as the blog's generated pages, including its local fonts.
 const blogAssets = /^\/potato\/(_astro\/(?:[\w-]+\.[\w-]+\.woff2|noise\.[\w-]+\.png))$/
 const blogLayout = /href="\/potato\/(_astro\/Layout\.[\w-]+\.css)"/
+
+// 只读：管理照片列表要用缩略图，前端拿不到仓库里的相对路径。
+// 这里按需缩到 112px，别把整张原图丢给列表。
+const photoFilePattern = /^\/photo-thumb\/([\w.-]+\.(?:jpg|jpeg|png|webp))$/
+const thumbCache = new Map()
+
+async function photoThumb(requested, response) {
+  const cached = thumbCache.get(requested)
+  if (cached) {
+    response.setHeader('Content-Type', 'image/webp')
+    response.setHeader('Cache-Control', 'private, max-age=300')
+    response.end(cached)
+    return true
+  }
+  const source = fileURLToPath(new URL('../../src/assets/photos/' + requested, import.meta.url))
+  const info = await stat(source).catch(() => null)
+  if (!info?.isFile()) return false
+  const { default: sharp } = await import('sharp')
+  const bytes = await sharp(source).resize(112, 112, { fit: 'cover' }).webp({ quality: 72 }).toBuffer()
+  thumbCache.set(requested, bytes)
+  response.setHeader('Content-Type', 'image/webp')
+  response.setHeader('Cache-Control', 'private, max-age=300')
+  response.end(bytes)
+  return true
+}
 
 async function blogFile(path) {
   if (path === '/blog.css') {
@@ -72,6 +98,10 @@ createServer(async (req, res) => {
   try {
     if (req.headers.host !== host) fail(403, '请通过工作台的本机地址访问。')
     const path = req.url.split('?')[0]
+    if (req.method === 'GET') {
+      const requested = path.match(photoFilePattern)?.[1]
+      if (requested && await photoThumb(requested, res)) return
+    }
     const file = req.method === 'GET' && (files.get(path) || await blogFile(path))
     if (file) {
       const [relative, mediaType, shareWithPreview] = file

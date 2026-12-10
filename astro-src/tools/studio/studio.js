@@ -284,6 +284,16 @@ async function removePost(article) {
   }
 }
 
+// 列表逐项错位淡入：每次渲染都重播一次，避免整块闪。
+function animateList(list) {
+  if (!(list instanceof HTMLElement)) return
+  for (const row of list.children) {
+    row.classList.remove('list-enter')
+    void row.offsetWidth
+    row.classList.add('list-enter')
+  }
+}
+
 function renderPosts() {
   const terms = searchPosts.value.toLowerCase().trim().split(/\s+/).filter(Boolean)
   const matches = publishedPosts.filter(article => {
@@ -293,8 +303,9 @@ function renderPosts() {
   const lastPage = Math.max(1, Math.ceil(matches.length / pageSize))
   postPage = Math.min(postPage, lastPage)
   const start = (postPage - 1) * pageSize
-  postList.replaceChildren(...matches.slice(start, start + pageSize).map(article => {
+  postList.replaceChildren(...matches.slice(start, start + pageSize).map((article, index) => {
     const row = document.createElement('li')
+    row.style.setProperty('--fx-index', String(Math.min(index, 8)))
     const title = document.createElement('div')
     const info = document.createElement('small')
     const button = document.createElement('button')
@@ -309,6 +320,7 @@ function renderPosts() {
     row.append(title, button)
     return row
   }))
+  animateList(postList)
   postListStatus.textContent = matches.length ? '' : terms.length ? '没有找到匹配的文章。' : '暂无已发布文章。'
   $('post-count').textContent = terms.length ? `找到 ${matches.length} 篇` : `共 ${matches.length} 篇`
   $('post-pager').hidden = lastPage === 1
@@ -456,12 +468,28 @@ const photoManagerStatus = $('photo-manager-status')
 let photos = []
 let deletingPhoto = false
 
+// 照片在 Markdown 里是 "../../../assets/photos/x.jpg"。
+// 本机走自带的缩略图路由（现场缩到 112px）；云端没有 sharp，直接取仓库里的原图，靠懒加载省流量。
+const rawPhotoBase =
+  'https://raw.githubusercontent.com/Monicaxiux/potato/main/astro-src/src/assets/photos/'
+
+function photoThumbUrl(item) {
+  const path = String(item.photo || '').replace(/^"|"$/g, '')
+  const name = /([^/]+)$/.exec(path)?.[1]
+  if (!name) return ''
+  const local = location.hostname === '127.0.0.1' || location.hostname === 'localhost'
+  return local ? '/photo-thumb/' + encodeURIComponent(name) : rawPhotoBase + encodeURIComponent(name)
+}
+
 function renderPhotos() {
-  photoList.replaceChildren(...photos.map(item => {
+  photoList.replaceChildren(...photos.map((item, index) => {
     const row = document.createElement('li')
+    row.style.setProperty('--fx-index', String(Math.min(index, 8)))
+    const url = photoThumbUrl(item)
     const title = document.createElement('div')
     const info = document.createElement('small')
     const button = document.createElement('button')
+    title.className = 'photo-meta'
     title.textContent = item.title
     info.textContent = [item.takenAt, item.description].filter(Boolean).join(' · ')
     title.append(info)
@@ -471,7 +499,33 @@ function renderPhotos() {
     button.setAttribute('aria-label', `删除照片「${item.title}」`)
     button.disabled = deletingPhoto
     button.addEventListener('click', () => removePhoto(item))
-    row.append(title, button)
+
+    let thumb
+    if (url) {
+      thumb = document.createElement('img')
+      thumb.className = 'photo-thumb'
+      thumb.src = url
+      thumb.alt = ''
+      thumb.loading = 'lazy'
+      thumb.decoding = 'async'
+      thumb.width = 56
+      thumb.height = 56
+      // 图片挂了就退回占位，不留破图标。
+      thumb.addEventListener('error', () => {
+        const empty = document.createElement('span')
+        empty.className = 'photo-thumb'
+        empty.dataset.empty = 'true'
+        empty.textContent = '—'
+        thumb.replaceWith(empty)
+      }, { once: true })
+    } else {
+      thumb = document.createElement('span')
+      thumb.className = 'photo-thumb'
+      thumb.dataset.empty = 'true'
+      thumb.textContent = '—'
+    }
+
+    row.append(thumb, title, button)
     return row
   }))
   photoListStatus.textContent = photos.length ? '' : '还没有照片。'
@@ -484,6 +538,7 @@ async function loadPhotos() {
     if (deletingPhoto) return
     photos = list
     renderPhotos()
+    animateList(photoList)
   } catch (error) {
     photoListStatus.textContent = '读不到照片列表，稍后重试。'
   }

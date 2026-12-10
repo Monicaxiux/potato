@@ -99,14 +99,16 @@ const shuffle = limit !== undefined && batches.length > 1
         class='flex flex-col gap-3'
         style={index === 0 ? undefined : 'display: none'}
       >
-        {batch.map((post) => (
-          <PostRow
-            post={post}
-            lang={lang}
-            dateFormat='YYYY-MM-DD'
-            dateWidth='w-32'
-            pinned={variant === 'latest' && isPinned(post)}
-          />
+        {batch.map((post, index) => (
+          <div data-shuffle-item style={`--fx-index: ${index}`}>
+            <PostRow
+              post={post}
+              lang={lang}
+              dateFormat='YYYY-MM-DD'
+              dateWidth='w-32'
+              pinned={variant === 'latest' && isPinned(post)}
+            />
+          </div>
         ))}
       </div>
     ))}
@@ -128,8 +130,15 @@ const shuffle = limit !== undefined && batches.length > 1
       )
       const next = (active + 1) % batches.length
       batches.forEach((batch, index) => {
-        batch.style.display = index === next ? 'flex' : 'none'
+        const show = index === next
+        batch.style.display = show ? 'flex' : 'none'
+        batch.classList.remove('is-swapping')
       })
+      const shown = batches[next]
+      if (!shown) return
+      // 重新触发动画：先移除再添加，避免第二次点击时动画不重播。
+      void shown.offsetWidth
+      shown.classList.add('is-swapping')
     })
   }
 

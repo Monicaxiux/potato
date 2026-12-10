@@ -4,6 +4,17 @@
   --muted: var(--color-muted, #6b7280);
   --line: var(--color-line, #dedede);
   --accent: var(--color-accent, #2563eb);
+
+  /* 与小站同一套动效规范，值保持一致。 */
+  --fx-fast: 140ms;
+  --fx-base: 220ms;
+  --fx-slow: 320ms;
+  --fx-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --fx-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --fx-lift: -1px;
+  --fx-press: 1px;
+  --fx-fade: 0.62;
+  --fx-enter-shift: 6px;
 }
 :root.dark {
   --page: var(--color-page-dark, #121212);
@@ -258,3 +269,132 @@ body:has(.manager-dialog[open]) { overflow: hidden; }
 .file-pick:has(input:focus-visible) .file-pick-action { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: .2rem; }
 .file-pick-name { color: var(--muted); font-size: .9375rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #photo-manager { height: min(72dvh, 36rem); }
+
+/* ── 统一动效：工作台所有交互走同一套三态 ───────────────────────── */
+#manage,
+#manage-photos,
+#theme,
+.view-switch button,
+.visit,
+#manage-terms,
+.formats button,
+.tag-chip,
+.delete-post,
+#publish,
+#publish-photo,
+.file-pick-action,
+#published-posts li,
+#published-photos li {
+  transition:
+    color var(--fx-fast) var(--fx-ease),
+    background-color var(--fx-fast) var(--fx-ease),
+    border-color var(--fx-fast) var(--fx-ease),
+    opacity var(--fx-fast) var(--fx-ease),
+    transform var(--fx-base) var(--fx-ease-out),
+    box-shadow var(--fx-base) var(--fx-ease-out);
+}
+
+/* 文字按钮：只换色加下划线，不下沉。 */
+#manage:hover,
+#manage-photos:hover,
+.view-switch button:hover,
+.visit:hover,
+#manage-terms:hover,
+#publish:hover:enabled,
+#publish-photo:hover:enabled,
+.editor.is-photo .file-pick:hover .file-pick-action {
+  color: var(--accent);
+}
+
+#manage:active,
+#manage-photos:active,
+.view-switch button:active,
+.visit:active,
+#manage-terms:active,
+#publish:active:enabled,
+#publish-photo:active:enabled {
+  opacity: var(--fx-fade);
+  transform: translateY(var(--fx-press));
+}
+
+/* 图标与工具按钮：hover 抬起，按下回弹。 */
+#theme:hover,
+.formats button:hover {
+  transform: translateY(var(--fx-lift));
+}
+
+#theme:active,
+.formats button:active {
+  transform: translateY(var(--fx-press));
+  opacity: var(--fx-fade);
+}
+
+/* 标签气泡：选中时轻微放大，点击有回弹。 */
+.tag-chip:hover { transform: translateY(var(--fx-lift)); }
+.tag-chip:active { transform: scale(0.96); }
+.tag-chip[aria-pressed="true"] { transform: none; }
+
+/* 列表项：hover 时整行微微提亮，提示可操作。 */
+#published-posts li:hover,
+#published-photos li:hover {
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+}
+
+/* 删除按钮：danger 语义，hover 时只换色。 */
+.delete-post { color: var(--muted); }
+.delete-post:hover:enabled { color: #e5484d; }
+.delete-post:active:enabled { opacity: var(--fx-fade); transform: translateY(var(--fx-press)); }
+
+/* 键盘焦点：统一描边，与鼠标 hover 区分开。 */
+#manage:focus-visible,
+#manage-photos:focus-visible,
+#theme:focus-visible,
+.view-switch button:focus-visible,
+.visit:focus-visible,
+#manage-terms:focus-visible,
+.formats button:focus-visible,
+.tag-chip:focus-visible,
+.delete-post:focus-visible,
+#publish:focus-visible,
+#publish-photo:focus-visible,
+.file-pick:has(input:focus-visible) .file-pick-action {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: .25rem;
+}
+
+/* 列表换批 / 列表刷新：逐项错位淡入。 */
+@keyframes studio-enter {
+  from { opacity: 0; transform: translateY(var(--fx-enter-shift)); }
+  to { opacity: 1; transform: none; }
+}
+
+.list-enter { animation: studio-enter var(--fx-slow) var(--fx-ease-out) both; animation-delay: calc(var(--fx-index, 0) * 45ms); }
+
+/* 缩略图：列表里的小图。 */
+.photo-thumb {
+  flex: 0 0 auto;
+  width: 56px;
+  height: 56px;
+  border-radius: .4rem;
+  object-fit: cover;
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  box-shadow: 0 1px 3px rgb(0 0 0 / .18);
+}
+.photo-thumb[data-empty="true"] {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  font-size: 1.1rem;
+}
+#published-photos li { align-items: center; }
+#published-photos .photo-meta { flex: 1 1 auto; min-width: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  #manage, #manage-photos, #theme, .view-switch button, .visit, #manage-terms,
+  .formats button, .tag-chip, .delete-post, #publish, #publish-photo,
+  .file-pick-action, #published-posts li, #published-photos li {
+    transition-duration: .01ms;
+  }
+  .list-enter { animation: none; }
+}

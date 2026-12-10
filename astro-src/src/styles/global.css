@@ -30,11 +30,148 @@
 :root {
   color-scheme: light;
   accent-color: var(--color-accent);
+
+  /* 统一动效规范：所有交互都用这几个值，不再各处随手写时长。 */
+  --fx-fast: 140ms;          /* hover / focus 的颜色与透明度 */
+  --fx-base: 220ms;          /* 位移、缩放这类需要一点惯性的 */
+  --fx-slow: 320ms;          /* 列表逐项入场 */
+  --fx-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --fx-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --fx-lift: -1px;           /* hover 上移，幅度统一 */
+  --fx-press: 1px;           /* active 下压，幅度统一 */
+  --fx-fade: 0.62;           /* 弱化态透明度 */
+  --fx-enter-shift: 6px;     /* 入场位移 */
 }
 
 :root.dark {
   color-scheme: dark;
   accent-color: var(--color-accent-dark);
+}
+
+/* 统一动效：站内所有交互元素走同一套时长与三态。 */
+.nav-scroll a,
+[data-post-link],
+[data-shuffle-next],
+#theme-toggle,
+.back-to-top,
+.code-copy,
+[data-photo-link],
+#photo-viewer-close,
+[data-tag-link] {
+  transition:
+    color var(--fx-fast) var(--fx-ease),
+    background-color var(--fx-fast) var(--fx-ease),
+    border-color var(--fx-fast) var(--fx-ease),
+    opacity var(--fx-fast) var(--fx-ease),
+    transform var(--fx-base) var(--fx-ease-out),
+    box-shadow var(--fx-base) var(--fx-ease-out);
+}
+
+/* 文字类交互（导航、标题、换一批）：不下沉位移，只换色加下划线。 */
+.nav-scroll a:hover,
+[data-shuffle-next]:hover,
+[data-post-link]:hover [data-post-title],
+[data-tag-link]:hover {
+  color: var(--color-accent);
+}
+
+.dark .nav-scroll a:hover,
+.dark [data-shuffle-next]:hover,
+.dark [data-post-link]:hover [data-post-title],
+.dark [data-tag-link]:hover {
+  color: var(--color-accent-dark);
+}
+
+[data-shuffle-next]:active {
+  transform: translateY(var(--fx-press));
+  opacity: var(--fx-fade);
+}
+
+[data-shuffle-next]:focus-visible,
+.nav-scroll a:focus-visible,
+[data-post-link]:focus-visible,
+[data-tag-link]:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+  border-radius: 0.2rem;
+}
+
+.dark [data-shuffle-next]:focus-visible,
+.dark .nav-scroll a:focus-visible,
+.dark [data-post-link]:focus-visible,
+.dark [data-tag-link]:focus-visible {
+  outline-color: var(--color-accent-dark);
+}
+
+/* 卡片/图片类：hover 轻微上浮，按下回弹。 */
+[data-photo-link]:hover {
+  transform: translateY(var(--fx-lift));
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.12);
+}
+
+[data-photo-link]:active {
+  transform: translateY(var(--fx-press));
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.1);
+}
+
+[data-photo-link]:focus-visible,
+#photo-viewer-close:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+.dark [data-photo-link]:focus-visible,
+.dark #photo-viewer-close:focus-visible {
+  outline-color: var(--color-accent-dark);
+}
+
+#photo-viewer-close {
+  transition:
+    background-color var(--fx-fast) var(--fx-ease),
+    transform var(--fx-base) var(--fx-ease-out),
+    opacity var(--fx-fast) var(--fx-ease);
+}
+
+#photo-viewer-close:hover { transform: rotate(90deg) scale(1.06); }
+#photo-viewer-close:active { transform: scale(0.92); opacity: var(--fx-fade); }
+
+/* 列表换批：逐项错位淡入，避免整块闪烁。 */
+[data-shuffle-item] {
+  opacity: 1;
+  transform: none;
+}
+
+[data-shuffle-batch].is-swapping [data-shuffle-item] {
+  animation: fx-enter var(--fx-slow) var(--fx-ease-out) both;
+  animation-delay: calc(var(--fx-index, 0) * 45ms);
+}
+
+@keyframes fx-enter {
+  from {
+    opacity: 0;
+    transform: translateY(var(--fx-enter-shift));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-scroll a,
+  [data-post-link],
+  [data-shuffle-next],
+  .back-to-top,
+  .code-copy,
+  [data-photo-link],
+  #photo-viewer-close,
+  [data-tag-link] {
+    transition-duration: 0.01ms;
+  }
+
+  [data-shuffle-batch].is-swapping [data-shuffle-item] {
+    animation: none;
+  }
 }
 
 ::selection {
