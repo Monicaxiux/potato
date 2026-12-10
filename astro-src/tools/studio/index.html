@@ -68,8 +68,15 @@
             <textarea id="body" required placeholder="从这里开始写正文…" aria-describedby="body-format"></textarea>
           </div>
           <div id="photo-view" hidden>
-            <label class="field-label" for="photo-file">照片文件</label>
-            <input id="photo-file" type="file" accept="image/jpeg,image/png,image/webp">
+            <span class="field-label">照片文件</span>
+            <label class="file-pick">
+              <input id="photo-file" type="file" accept="image/jpeg,image/png,image/webp">
+              <span class="file-pick-action">
+                <svg class="icon" aria-hidden="true"><use href="#s-image"/></svg>
+                <span>选取文件</span>
+              </span>
+              <span id="photo-file-name" class="file-pick-name">未选择文件</span>
+            </label>
             <p id="photo-note" role="status">上传前会在浏览器里压到长边 1600px 的 JPEG。</p>
             <figure id="photo-preview" hidden>
               <img alt="所选照片预览">

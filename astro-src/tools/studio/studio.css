@@ -232,18 +232,29 @@ body:has(.manager-dialog[open]) { overflow: hidden; }
 /* 摄影视图：照片表单自身就是编辑区内容。 */
 .editor.is-photo #photo-view { min-height: 100%; }
 
-/* 文件输入的“选取文件”是浏览器自带按钮，只能靠 file-selector-button 提亮。 */
-#photo-file { padding: .35rem 0; }
-#photo-file::file-selector-button {
-  margin-inline-end: .6rem;
-  padding: .3rem .8rem;
-  border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--line));
-  border-radius: .35rem;
-  background: color-mix(in srgb, var(--accent) 12%, transparent);
-  color: var(--accent);
-  font: inherit;
-  font-size: .875rem;
-  cursor: pointer;
+/* 原生文件控件藏起来，用一段带图标的文字代替，点击行为不变。 */
+.file-pick { display: inline-flex; align-items: center; gap: .6rem; margin-top: .28rem; cursor: pointer; min-width: 0; }
+.file-pick input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
-#photo-file::file-selector-button:hover { background: color-mix(in srgb, var(--accent) 20%, transparent); }
+.file-pick-action {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  flex: 0 0 auto;
+  color: var(--accent);
+  text-underline-offset: 4px;
+}
+.file-pick-action .icon { width: 20px; height: 20px; stroke-width: 1.5; }
+.file-pick:hover .file-pick-action { text-decoration: underline; }
+.file-pick:has(input:focus-visible) .file-pick-action { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: .2rem; }
+.file-pick-name { color: var(--muted); font-size: .9375rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #photo-manager { height: min(72dvh, 36rem); }

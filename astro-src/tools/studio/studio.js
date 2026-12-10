@@ -390,6 +390,8 @@ $('photo-file').addEventListener('change', async (event) => {
   photoData = ''
   const preview = $('photo-preview')
   const image = preview.querySelector('img')
+  // 原生控件被藏起来了，文件名要自己写出来，否则选完看不出选了什么。
+  $('photo-file-name').textContent = file ? file.name : '未选择文件'
   if (!file) {
     preview.hidden = true
     $('photo-note').textContent = '上传前会在浏览器里压到长边 1600px 的 JPEG。'
@@ -434,6 +436,7 @@ $('publish-photo').addEventListener('click', async () => {
     status.textContent = '已发布。GitHub Pages 稍后更新。'
     photoData = ''
     $('photo-file').value = ''
+    $('photo-file-name').textContent = '未选择文件'
     $('photo-name').value = ''
     $('photo-caption').value = ''
     $('photo-preview').hidden = true
