@@ -217,10 +217,12 @@ async function readJSON(request) {
 }
 
 async function relay(request, env) {
-  if (!env.RUNNER_AUDIENCE || !env.RUNNER_SECRET ||
-      !await allowed(request, env, env.RUNNER_AUDIENCE, '') ||
-      request.headers.get('Authorization') !== 'Bearer ' + env.RUNNER_SECRET)
-    return new Response('Unauthorized', { status: 403 })
+  const received = request.headers.get('Authorization') ?? ''
+  const expected = 'Bearer ' + env.RUNNER_SECRET
+  if (!env.RUNNER_SECRET || received.length !== expected.length) return new Response('Unauthorized', { status: 403 })
+  let difference = 0
+  for (let index = 0; index < expected.length; index++) difference |= received.charCodeAt(index) ^ expected.charCodeAt(index)
+  if (difference) return new Response('Unauthorized', { status: 403 })
 
   if (request.method === 'GET') {
     const job = await env.DB.prepare("SELECT id, action, payload FROM studio_jobs WHERE status = 'pending'").first()
