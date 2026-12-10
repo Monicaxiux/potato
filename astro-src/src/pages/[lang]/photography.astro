@@ -90,19 +90,13 @@ const formatDate = (date: Date) => {
 </dialog>
 
 <style is:inline>
-  /* 全站的 ::selection 是主题蓝，全选时内容列两侧会留下两条蓝色竖条。
-     摄影页没有可复制的内容，直接禁用选中；其他页面不受影响。 */
-  #photo-grid,
-  #photo-viewer {
+  /* 只让图片本身不参与选中：全站 ::selection 是主题蓝，选中时会给照片糊一层蓝。
+     文字（标题、日期、描述）照常可以选中复制。 */
+  #photo-grid img,
+  #photo-viewer img {
     user-select: none;
     -webkit-user-select: none;
-  }
-
-  /* 图注是说明文字，允许选中复制。 */
-  #photo-grid figcaption,
-  #photo-viewer figcaption {
-    user-select: text;
-    -webkit-user-select: text;
+    -webkit-user-drag: none;
   }
 
   #photo-viewer {
@@ -156,7 +150,10 @@ const formatDate = (date: Date) => {
     gap: 0.3rem;
     color: rgb(255 255 255 / 0.92);
     text-align: left;
-    pointer-events: none;
+    /* 允许选中复制：点击图注不会关闭查看器，点图注之外的背景才关。 */
+    pointer-events: auto;
+    user-select: text;
+    -webkit-user-select: text;
   }
 
   .photo-viewer-head {
