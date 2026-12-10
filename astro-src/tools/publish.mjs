@@ -17,6 +17,7 @@ const KEEP = new Set([
   '.github',
   '.vscode',
   'README.md',
+  'AGENTS.md',
   'astro-src',
   'docs',
 ])

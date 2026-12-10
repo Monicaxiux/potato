@@ -12,6 +12,7 @@
   "blog": {
     "description": "Astro Air 的文章。",
     "latest": "近期文章",
+    "shuffle": "換一批",
     "categories": "分類",
     "categoriesDescription": "全部分類。",
     "categoryDescription": "歸入「{name}」的文章。",

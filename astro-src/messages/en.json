@@ -12,6 +12,7 @@
   "blog": {
     "description": "Posts from Astro Air.",
     "latest": "Latest Posts",
+    "shuffle": "Shuffle",
     "categories": "Categories",
     "categoriesDescription": "All categories.",
     "categoryDescription": "Posts filed under {name}.",

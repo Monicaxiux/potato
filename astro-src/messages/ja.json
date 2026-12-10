@@ -12,6 +12,7 @@
   "blog": {
     "description": "Astro Air の記事。",
     "latest": "最近の記事",
+    "shuffle": "シャッフル",
     "categories": "カテゴリー",
     "categoriesDescription": "すべてのカテゴリー。",
     "categoryDescription": "「{name}」の記事。",

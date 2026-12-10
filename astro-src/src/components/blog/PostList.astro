@@ -18,26 +18,36 @@ interface Props {
 const lang = localeFromParam(Astro.currentLocale)
 const t = useTranslations(lang)
 const variant = Astro.props.variant ?? 'dated'
+const limit = Astro.props.limit
 const source = Astro.props.posts ?? (await getBlogPosts(lang))
 const pinned =
   Astro.props.posts || variant !== 'latest' ? [] : pinnedPosts(source)
 const rest = pinned.length ? source.filter((post) => !isPinned(post)) : source
-const posts = Astro.props.limit ? rest.slice(0, Astro.props.limit) : rest
-const rows = [...pinned, ...posts]
+
+// ponytail: 预渲染 3 批供首页“换一批”，再多会把首页 DOM 撑大；要更多批次就调大这里。
+const BATCHES = limit ? 3 : 1
+const pool = limit ? rest.slice(0, limit * BATCHES) : rest
+const step = limit ?? pool.length
+const batches: BlogPost[][] = []
+for (let index = 0; index < pool.length; index += step) {
+  batches.push(pool.slice(index, index + step))
+}
 const grouped = variant === 'archive'
 
 const groups: { year: number; posts: BlogPost[] }[] = []
 if (grouped) {
-  for (const post of posts) {
+  for (const post of pool) {
     const year = post.data.pubDate.getUTCFullYear()
     const last = groups.at(-1)
     if (!last || last.year !== year) groups.push({ year, posts: [post] })
     else last.posts.push(post)
   }
 }
+
+const shuffle = limit !== undefined && batches.length > 1
 ---
 
-{rows.length === 0 ? (
+{batches.length === 0 && pinned.length === 0 ? (
   <p class='text-muted dark:text-muted-dark'>{t('home.empty')}</p>
 ) : grouped ? (
   <div class='flex flex-col gap-8'>
@@ -59,7 +69,7 @@ if (grouped) {
   </div>
 ) : (
   <div class='flex flex-col gap-3'>
-    {rows.map((post) => (
+    {pinned.map((post) => (
       <PostRow
         post={post}
         lang={lang}
@@ -68,5 +78,55 @@ if (grouped) {
         pinned={variant === 'latest' && isPinned(post)}
       />
     ))}
+    {batches.map((batch, index) => (
+      <div
+        data-shuffle-batch
+        class='flex flex-col gap-3'
+        style={index === 0 ? undefined : 'display: none'}
+      >
+        {batch.map((post) => (
+          <PostRow
+            post={post}
+            lang={lang}
+            dateFormat='YYYY-MM-DD'
+            dateWidth='w-32'
+            pinned={variant === 'latest' && isPinned(post)}
+          />
+        ))}
+      </div>
+    ))}
+    {shuffle && (
+      <button
+        type='button'
+        data-shuffle-next
+        class='mt-2 w-fit text-sm text-muted transition-colors hover:text-accent dark:text-faint dark:hover:text-accent-dark'
+      >
+        {t('blog.shuffle')}
+      </button>
+    )}
   </div>
 )}
+
+<script>
+  function bindShuffle() {
+    const button = document.querySelector('[data-shuffle-next]')
+    if (!(button instanceof HTMLElement) || button.dataset.bound) return
+    button.dataset.bound = 'true'
+    button.addEventListener('click', () => {
+      const batches = Array.from(
+        document.querySelectorAll<HTMLElement>('[data-shuffle-batch]'),
+      )
+      if (batches.length < 2) return
+      const active = batches.findIndex(
+        (batch) => batch.style.display !== 'none',
+      )
+      const next = (active + 1) % batches.length
+      batches.forEach((batch, index) => {
+        batch.style.display = index === next ? 'flex' : 'none'
+      })
+    })
+  }
+
+  bindShuffle()
+  document.addEventListener('astro:page-load', bindShuffle)
+</script>

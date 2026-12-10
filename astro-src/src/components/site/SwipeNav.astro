@@ -6,8 +6,9 @@
   import { prefetch } from 'astro:prefetch'
   import { navigate, supportsViewTransitions } from 'astro:transitions/client'
 
-  // 手势与视图过渡共用 nav.css 里的 --tab-swipe-*，桌面端拖动、点击页签走同一条路径。
+  // 手势与视图过渡共用 nav.css 里的 --tab-swipe-*，点击页签走同一条路径。
   // 只有内容区（[data-tab-pane]）平移，顶部标题与页签导航始终停在原位。
+  // 触屏（触摸/触控笔）才响应左右滑动，桌面端鼠标拖拽不换页签。
   // 监听器挂在 document 上，页面切换后脚本会重跑，只允许首次执行负责绑定。
   if (!(window as any).__tabSwipeBound) {
     ;(window as any).__tabSwipeBound = true
@@ -254,7 +255,8 @@
 
     function onDown(event: PointerEvent) {
       if (!event.isPrimary) return
-      if (event.pointerType === 'mouse' && event.button !== 0) return
+      // 桌面端不参与左右滑动换页签，鼠标拖拽不再切换页面。
+      if (event.pointerType === 'mouse') return
       suppressClickUntil = 0
       if (pending) return
       drag = null
