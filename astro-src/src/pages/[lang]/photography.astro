@@ -240,68 +240,87 @@ const formatDate = (date: Date) => {
 
 <script>
   // 摄影页用独立查看器，文章页那个 #image-viewer 不受影响。
-  const viewer = document.querySelector('#photo-viewer')
-  const viewerImage = viewer?.querySelector('img')
-  const viewerTitle = viewer?.querySelector('#photo-viewer-title')
-  const viewerDate = viewer?.querySelector('#photo-viewer-date')
-  const viewerDescription = viewer?.querySelector('#photo-viewer-description')
-
-  function openViewer(button: HTMLButtonElement) {
-    const image = button.querySelector('img')
-    if (!(viewer instanceof HTMLDialogElement) || !(viewerImage instanceof HTMLImageElement)) return
-    if (!(image instanceof HTMLImageElement) || viewer.open) return
-    viewerImage.src = image.currentSrc || image.src
-    viewerImage.alt = button.dataset.title ?? ''
-    if (viewerTitle) viewerTitle.textContent = button.dataset.title ?? ''
-    if (viewerDate) viewerDate.textContent = button.dataset.date ?? ''
-    if (viewerDescription) {
-      const description = button.dataset.description ?? ''
-      viewerDescription.textContent = description
-      viewerDescription.hidden = !description
+  // 切换语言走客户端路由会整页换 DOM，缓存的节点会变成"已断开"，所以每次点击都现查。
+  const viewerOf = () => {
+    const dialog = document.querySelector('#photo-viewer')
+    if (!(dialog instanceof HTMLDialogElement)) return null
+    return {
+      dialog,
+      image: dialog.querySelector('img'),
+      title: dialog.querySelector('#photo-viewer-title'),
+      date: dialog.querySelector('#photo-viewer-date'),
+      description: dialog.querySelector('#photo-viewer-description'),
     }
-    viewer.showModal()
   }
 
-  document.addEventListener('click', (event) => {
-    const target = event.target
-    if (!(target instanceof Element)) return
-    const isOpen = viewer instanceof HTMLDialogElement && viewer.open
-    if (isOpen) {
-      // 图注和关闭按钮算"里面"，其余区域（遮罩、大图之外）都算点背景。
-      if (target.closest('#photo-viewer-close')) {
-        viewer.close()
+  function openViewer(button: HTMLButtonElement) {
+    const viewer = viewerOf()
+    const image = button.querySelector('img')
+    if (!viewer || !(viewer.image instanceof HTMLImageElement)) return
+    if (!(image instanceof HTMLImageElement) || viewer.dialog.open) return
+    viewer.image.src = image.currentSrc || image.src
+    viewer.image.alt = button.dataset.title ?? ''
+    if (viewer.title) viewer.title.textContent = button.dataset.title ?? ''
+    if (viewer.date) viewer.date.textContent = button.dataset.date ?? ''
+    if (viewer.description) {
+      const description = button.dataset.description ?? ''
+      viewer.description.textContent = description
+      viewer.description.hidden = !description
+    }
+    viewer.dialog.showModal()
+  }
+
+  function closeViewer(dialog: HTMLDialogElement) {
+    if (dialog.open) dialog.close()
+  }
+
+  // 监听挂在 document 上并只绑一次：客户端路由后脚本会重跑，不能再叠一层。
+  if (!window.__photoViewerBound) {
+    window.__photoViewerBound = true
+
+    document.addEventListener('click', (event) => {
+      const target = event.target
+      if (!(target instanceof Element)) return
+      const viewer = viewerOf()
+      if (viewer?.dialog.open) {
+        // 图注和关闭按钮算"里面"，其余区域（遮罩、大图之外）都算点背景。
+        if (target.closest('#photo-viewer figcaption') && !target.closest('#photo-viewer-close')) return
+        closeViewer(viewer.dialog)
         return
       }
-      if (target.closest('#photo-viewer figcaption')) return
-      // 点在大图上也是关闭，符合"点图片放大/收起"的直觉。
-      viewer.close()
-      return
-    }
-    const button = target.closest('[data-photo-link]')
-    if (!(button instanceof HTMLButtonElement)) return
-    event.preventDefault()
-    openViewer(button)
-  })
+      const button = target.closest('[data-photo-link]')
+      if (!(button instanceof HTMLButtonElement)) return
+      event.preventDefault()
+      openViewer(button)
+    })
 
-  // 按钮原生就该被 Enter/空格激活，无头环境不一定模拟到，这里补齐。
-  document.addEventListener('keydown', (event) => {
-    if (event.key !== 'Enter' && event.key !== ' ') return
-    const target = event.target
-    if (!(target instanceof Element)) return
-    const button = target.closest('[data-photo-link]')
-    if (!(button instanceof HTMLButtonElement)) return
-    event.preventDefault()
-    openViewer(button)
-  })
+    // 按钮原生就该被 Enter/空格激活，无头环境不一定模拟到，这里补齐。
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter' && event.key !== ' ') return
+      const target = event.target
+      if (!(target instanceof Element)) return
+      const button = target.closest('[data-photo-link]')
+      if (!(button instanceof HTMLButtonElement)) return
+      event.preventDefault()
+      openViewer(button)
+    })
 
-  viewer?.addEventListener('close', () => {
-    if (!(viewerImage instanceof HTMLImageElement)) return
-    viewerImage.removeAttribute('src')
-  })
+    document.addEventListener('close', (event) => {
+      if (!(event.target instanceof HTMLDialogElement) || event.target.id !== 'photo-viewer') return
+      const image = event.target.querySelector('img')
+      if (image instanceof HTMLImageElement) image.removeAttribute('src')
+    }, true)
+  }
 
   // 滚入动画：脚本可用时才隐藏，脚本挂了内容也照常显示。
-  const grid = document.querySelector('#photo-grid')
-  if (grid && document.documentElement.classList.contains('reveal-on')) {
+  function revealPhotos() {
+    const grid = document.querySelector('#photo-grid')
+    if (!grid) return
+    // 首屏由行内脚本开了类；客户端路由后这个类会丢，这里补回来再观察。
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
+      document.documentElement.classList.add('reveal-on')
+    }
+    if (!document.documentElement.classList.contains('reveal-on')) return
     const items = grid.querySelectorAll('[data-reveal]')
     const observer = new IntersectionObserver(
       (entries) => {
@@ -315,4 +334,7 @@ const formatDate = (date: Date) => {
     )
     items.forEach((item) => observer.observe(item))
   }
+  revealPhotos()
+  // 客户端路由换上新的网格后要重新观察，否则新卡片会一直停在隐藏态。
+  document.addEventListener('astro:page-load', revealPhotos)
 </script>
