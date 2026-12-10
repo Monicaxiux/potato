@@ -159,15 +159,19 @@ async function post(path, data) {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data),
   })
   if (!result.queued) return result
-  const queued = '已进入发布队列，GitHub Actions 开始处理后会自动更新。'
   const status = path === '/api/publish' ? $('result') : path === '/api/delete' ? $('manager-status') : $('term-manager-status')
-  status.textContent = queued
+  const workflow = document.createElement('a')
+  workflow.href = 'https://github.com/Monicaxiux/potato/actions/workflows/blog-pages.yml'
+  workflow.target = '_blank'
+  workflow.rel = 'noopener noreferrer'
+  workflow.textContent = '打开 GitHub Actions'
+  status.replaceChildren('已进入发布队列。定时任务延迟时，可', workflow, '并点击 Run workflow。')
   for (let attempt = 0; attempt < 120; attempt++) {
     await new Promise(resolve => setTimeout(resolve, 5000))
     const progress = await request('/api/jobs/' + result.queued)
     if (!progress.pending) return progress
   }
-  throw new Error('任务仍在队列中。请稍后刷新文章列表，确认发布结果。')
+  throw new Error('任务仍在队列中，无需重新提交。可在 GitHub Actions 手动运行发布工作流。')
 }
 
 async function setPreview(active) {

@@ -51,5 +51,5 @@ npx --yes wrangler@4.172.1 deploy --dry-run
 
 - **本机工作台**。在仓库根目录运行 `node astro-src/tools/studio/style-check.mjs` 检查正在运行的服务和字体。运行 `bun astro-src/tools/studio/publish.test.mjs` 用临时 Git 仓库验证发布、删除和分类标签。重新安装 macOS 登录自启动用 `bun astro-src/tools/studio/install-macos.mjs`。日志在 `~/Library/Logs/local.potetou.blog-studio.log`。
 - **线上登录**。退出登录或用无痕窗口打开线上入口，应跳转至 Cloudflare Access。完成邮箱验证码验证后，应显示工作台和已发布文章。
-- **队列一直等待**。到 GitHub Actions 查看最近的 `studio` 任务，必要时手动运行工作流。队列返回 403 时，核对 `/api/runner` 的 Service Auth 规则、服务令牌有效期，以及两端的队列密钥是否一致。
+- **队列一直等待**。从工作台的等待提示进入 GitHub Actions，查看最近的 `studio` 任务。定时任务延迟时，点击 **Run workflow** 处理已有队列。队列返回 403 时，核对 `/api/runner` 的 Service Auth 规则、服务令牌有效期，以及两端的队列密钥是否一致。
 - **已处理但博客还没更新**。在同一次 Actions 运行中检查 `build`、`deploy` 和提交 SHA，再打开公开文章地址或 RSS。区分 Markdown 已提交和 GitHub Pages 已部署两个状态。
