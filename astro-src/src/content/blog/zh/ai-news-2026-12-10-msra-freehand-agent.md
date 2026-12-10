@@ -2,8 +2,8 @@
 title: "MSRA 开源 Agent 框架 Freehand：一个 bash 工具跑赢御三家官方 Harness"
 description: "微软亚洲研究院联合多所高校推出开源 Agent Harness「Freehand」，用约 200 词运行说明、一个可设超时的 bash 工具和一份本地记忆文件，对标官方框架。"
 pubDate: 2026-12-10
-category: "AI 新闻"
 tags:
+  - "AI 新闻"
   - "AI"
   - "开源"
   - "智能体"

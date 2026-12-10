@@ -185,7 +185,7 @@ body:has(.manager-dialog[open]) { overflow: hidden; }
 .term-chips button:hover:enabled { color: var(--accent); }
 #term-feedback { color: var(--accent); margin-top: .6rem; overflow-wrap: anywhere; }
 #term-manager { height: min(76dvh, 40rem); }
-.term-manager-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; padding-block: .9rem; min-width: 0; }
+.term-manager-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; padding-block: .9rem; min-width: 0; }
 .term-manager-grid h3 { font-size: 1.125rem; }
 .term-manager-grid form { display: flex; gap: .45rem; align-items: center; margin-block: .45rem .65rem; }
 .term-manager-grid input { width: 100%; min-width: 0; min-height: 44px; padding: .4rem .65rem; border: 1px solid var(--line); border-radius: .35rem; }
@@ -195,5 +195,4 @@ body:has(.manager-dialog[open]) { overflow: hidden; }
 .term-manager-foot p { min-height: 2.35rem; max-height: 5rem; overflow: auto; padding-block: .4rem; color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (max-width: 540px) {
   #term-manager { height: 86dvh; }
-  .term-manager-grid { grid-template-columns: 1fr; }
 }

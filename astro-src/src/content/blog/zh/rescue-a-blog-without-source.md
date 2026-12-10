@@ -3,8 +3,8 @@ title: "只剩构建产物的博客，怎么救回来"
 description: "仓库里只有 public 产物、源码早已不见时，改 HTML 是治标，重建源站才是治本。"
 pubDate: 2026-11-24
 updatedDate: 2026-11-24
-category: "折腾"
 tags:
+  - "折腾"
   - "Hexo"
   - "博客"
 ---

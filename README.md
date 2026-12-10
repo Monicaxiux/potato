@@ -50,12 +50,11 @@ bun run new -- "标题" [slug]   # 生成带 frontmatter 的文件
 title: "标题"
 description: "列表页和 RSS 里显示的摘要"
 pubDate: 2026-12-03
-category: "折腾"
-tags: ["Astro"]
+tags: ["Astro", "折腾"]
 ---
 ```
 
-繁體不用手写：`dev` 与 `build` 都会先用 OpenCC 机械转换简体内容到 `zh-tw/`（已忽略，不提交），代码块与行内代码保持原样。
+文章只用标签归并，没有分类这一层。繁體不用手写：`dev` 与 `build` 都会先用 OpenCC 机械转换简体内容到 `zh-tw/`（已忽略，不提交），代码块与行内代码保持原样。
 
 ## 发布
 
@@ -95,9 +94,9 @@ Cloudflare Workers 负责界面和排队，GitHub Actions 负责写仓库和发�
 
 1. 点「发布」后，Worker 在 D1 的 `studio_jobs` 记一条 `pending` 任务，浏览器轮询结果。`status='pending'` 上的唯一索引保证队列同时只有一项。
 2. Actions 每 5 分钟取一次队列，也可手动 `Run workflow`。有变更时提交 Markdown，再构建并部署该提交。
-3. 工作流把文章列表和 head SHA 写入 `studio_snapshot`，工作台打开时预加载。`studio_terms` 存预创建的分类和标签；文章实际归属以 frontmatter 为准。
+3. 工作流把文章列表和 head SHA 写入 `studio_snapshot`，工作台打开时预加载。`studio_terms` 存预创建的标签；文章实际归属以 frontmatter 为准。
 
-线上版用标题生成网址，重名加编号。删除文章会移除对应 Markdown；删除已使用的分类或标签会改写关联文章 frontmatter 并保留正文。云端预创建的分类标签存在 D1，本机版存在 Git 公共目录的 `studio-terms.json`。
+线上版用标题生成网址，重名加编号。删除文章会移除对应 Markdown；删除已使用的标签会改写关联文章 frontmatter 并保留正文。云端预创建的标签存在 D1，本机版存在 Git 公共目录的 `studio-terms.json`。
 
 设计上有两点值得留意：Worker 不持有任何 GitHub 凭据（写仓库的是 Actions 的临时令牌）；`run-jobs.mjs` 直接 `import { runMutation } from './worker.mjs'`，队列两端跑同一份代码。
 
@@ -133,7 +132,7 @@ Cloudflare Access 有两条独立规则：工作台主站只允许指定邮箱�
 
 ## 验证与排查
 
-- **本机工作台**：`node astro-src/tools/studio/style-check.mjs` 检查服务与字体；`bun astro-src/tools/studio/publish.test.mjs` 用临时 Git 仓库验证发布、删除与分类标签；`bun astro-src/tools/studio/cloud/worker.test.mjs` 验证签名登录、预览、文章列表与防覆盖。重装自启用 `bun astro-src/tools/studio/install-macos.mjs`，日志在 `~/Library/Logs/local.potetou.blog-studio.log`。
+- **本机工作台**：`node astro-src/tools/studio/style-check.mjs` 检查服务与字体；`bun astro-src/tools/studio/publish.test.mjs` 用临时 Git 仓库验证发布、删除与标签；`bun astro-src/tools/studio/cloud/worker.test.mjs` 验证签名登录、预览、文章列表与防覆盖。重装自启用 `bun astro-src/tools/studio/install-macos.mjs`，日志在 `~/Library/Logs/local.potetou.blog-studio.log`。
 - **线上登录**：无痕窗口打开线上入口应跳转 Cloudflare Access，验证码通过后显示工作台和已发布文章。
 - **队列一直等待**：从工作台的等待提示进入 GitHub Actions，查看最近的 `studio` 任务；定时任务延迟时点击 **Run workflow** 处理已有队列。返回 403 时核对 `/api/runner` 的 Service Auth 规则、服务令牌有效期、两端队列密钥是否一致。
 - **已处理但博客没更新**：看同一次运行的 `build`、`deploy` 与提交 SHA。区分「Markdown 已提交」和「Pages 已部署」两个状态。
@@ -143,7 +142,7 @@ Cloudflare Access 有两条独立规则：工作台主站只允许指定邮箱�
 
 - 站点挂在 `/potato/` 子路径：`astro.config.ts` 的 `base: '/potato'`，主题里按根目录部署写死的路径已改为 base 感知（`src/lib/content.ts`、`src/middleware.ts`、`src/components/site/LocaleDetect.astro`、字体与噪点资源）。站点 URL 与子路径的单一来源是 `site.json`。
 - 根目录需要 `.nojekyll`，否则 GitHub Pages 会忽略 `_astro/`。
-- 旧 Hexo 地址（`/yyyy/mm/dd/slug/`、`/archives/`、`/categories/`、`/tags/`、`/page/2/`）在 `bun run build` 后由 `tools/legacy-urls.mjs` 生成跳转页。
+- 旧 Hexo 地址（`/yyyy/mm/dd/slug/`、`/archives/`、`/categories/`、`/tags/`、`/page/2/`）在 `bun run build` 后由 `tools/legacy-urls.mjs` 生成跳转页；分类已并入标签，`/categories/X/` 指向同名标签页。
 - `/atom.xml` 由 `src/pages/atom.xml.ts` 生成；`/rss.xml` 由主题路由生成。两者都只收简体文章，避免简繁重复。
 - 语言只有 `zh`（默认，无前缀）与 `zh-tw`。
 
@@ -151,7 +150,7 @@ Cloudflare Access 有两条独立规则：工作台主站只允许指定邮箱�
 
 - `site.json`：站点 URL 与子路径的唯一来源，`astro.config.ts`、`src/config.ts` 与发布脚本共用。
 - `src/config.ts`：站名、作者、简介按简繁双语取值。
-- `src/lib/content.ts`：`contentPath()` 先剥离子路径前缀；新增 `mappedTermPath()`，让分类/标签页在简繁切换时映射到对应语言的 slug。
+- `src/lib/content.ts`：`contentPath()` 先剥离子路径前缀；新增 `mappedTermPath()`，让标签页在简繁切换时映射到对应语言的 slug。
 - `src/middleware.ts`、`src/components/site/LocaleDetect.astro`：默认语言重写与语言检测适配子路径。
 - `Layout.astro`、`SiteHeader.astro`、`SiteFooter.astro`、`BlogPost.astro`、`[lang]/index.astro`、`rss.xml.ts`：站名/作者双语、`BASE_URL` 前缀、RSS 只收简体、页脚署名改为本站作者。
 - 字体与噪点图移入 `src/assets/`，由 Vite 产出带子路径的地址；`bg-[url('/noise.png')]` 换成 `.site-noise` 类。

@@ -33,7 +33,7 @@ const env = {
 const head = 'a'.repeat(40)
 const post = 'astro-src/src/content/blog/zh/已有文章.md'
 const sha = 'b'.repeat(40)
-const seed = [{title:'已有文章',date:'2026-12-10',path:post,blob:sha,category:'折腾',tags:['Astro']}]
+const seed = [{title:'已有文章',date:'2026-12-10',path:post,blob:sha,tags:['Astro']}]
 let commitParents
 let pendingTree
 let switched
@@ -48,7 +48,7 @@ globalThis.fetch = async (url, options) => {
   if (target.pathname.endsWith('/git/trees/' + sha)) return Response.json({ tree: [{ path: post, sha, type: 'blob', mode: '100644' }] })
   if (target.pathname === '/graphql') {
     assert.ok(body.query.includes(head + ':' + post))
-    return Response.json({ data: { repository: { p0: { oid: sha, text: '---\ntitle: 已有文章\ncategory: 折腾\ntags: [Astro]\npubDate: 2026-12-10\n---\n正文' } } } })
+    return Response.json({ data: { repository: { p0: { oid: sha, text: '---\ntitle: 已有文章\ntags: [Astro]\npubDate: 2026-12-10\n---\n正文' } } } })
   }
   if (target.pathname.endsWith('/git/trees')) {
     pendingTree = body.tree

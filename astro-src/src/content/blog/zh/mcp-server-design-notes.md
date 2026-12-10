@@ -3,8 +3,8 @@ title: "给 AI 写一个 MCP server，顺手踩到接口设计的坑"
 description: "把音乐 App 的歌单能力包成 MCP 工具后，才明白工具描述本身就是 prompt，以及为什么按 id 操作比按名字靠谱。"
 pubDate: 2026-11-27
 updatedDate: 2026-11-27
-category: "折腾"
 tags:
+  - "折腾"
   - "MCP"
   - "Node.js"
   - "AI"

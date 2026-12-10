@@ -3,8 +3,8 @@ title: "AI Agent 不必一上来就全自动：先用工作流跑通"
 description: "用每周资料整理做例子：固定步骤交给工作流，只在路线不确定时用 Agent，并且给副作用留审批口。"
 pubDate: 2026-12-01
 updatedDate: 2026-12-01
-category: "AI 实践"
 tags:
+  - "AI 实践"
   - "AI"
   - "Agent"
 ---

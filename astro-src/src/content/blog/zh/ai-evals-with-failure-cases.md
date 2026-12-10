@@ -3,8 +3,8 @@ title: "给 AI 功能做评估：先把失败案例存下来"
 description: "不需要先搭一个评估平台。从工单分流的旧错例出发，衡量格式、事实、拒答和人工修订成本。"
 pubDate: 2026-12-01
 updatedDate: 2026-12-01
-category: "AI 实践"
 tags:
+  - "AI 实践"
   - "AI"
   - "评估"
   - "测试"

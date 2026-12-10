@@ -34,8 +34,8 @@ async function run(cwd, program, args, label = 'Git 操作') {
 }
 
 function articleFields(article) {
-  const { title, body, slug = '', category = '', tags = [], date = '', description = '' } = article || {}
-  if (![title, body, slug, category, date, description].every(v => typeof v === 'string') ||
+  const { title, body, slug = '', tags = [], date = '', description = '' } = article || {}
+  if (![title, body, slug, date, description].every(v => typeof v === 'string') ||
       !Array.isArray(tags) || tags.some(t => typeof t !== 'string')) fail('文章字段格式有误。')
   if (!title.trim() || !body.trim()) fail('请填写文章标题和正文。')
   const explicitSlug = slug.trim().normalize('NFC').toLowerCase()
@@ -46,7 +46,6 @@ function articleFields(article) {
   const shortSlug = [...derived].slice(0, 56).join('').replace(/-$/, '')
   const automaticSlug = reserved.includes(shortSlug) ? `post-${shortSlug}` : shortSlug || 'post'
   if (date && (!/^\d{4}-\d{2}-\d{2}$/.test(date) || new Date(date).toJSON()?.slice(0, 10) !== date)) fail('请填写有效的发布日期。')
-  const section = category.trim() && termName(category)
   const cleanTags = [...new Map(tags.filter(tag => tag.trim()).map(tag => {
     const name = termName(tag)
     return [termKey(name), name]
@@ -55,8 +54,7 @@ function articleFields(article) {
     slug: explicitSlug || automaticSlug, explicitSlug, date,
     markdown(day) {
       const tagLines = cleanTags.length ? '\n' + cleanTags.map(tag => '  - ' + JSON.stringify(tag)).join('\n') : ' []'
-      const categoryLine = section ? `category: ${JSON.stringify(section)}\n` : ''
-      return `---\ntitle: ${JSON.stringify(title.trim())}\ndescription: ${JSON.stringify(description.trim())}\npubDate: ${day}\n${categoryLine}tags:${tagLines}\n---\n\n${body.trimEnd()}\n`
+      return `---\ntitle: ${JSON.stringify(title.trim())}\ndescription: ${JSON.stringify(description.trim())}\npubDate: ${day}\ntags:${tagLines}\n---\n\n${body.trimEnd()}\n`
     },
   }
 }
@@ -94,7 +92,7 @@ function metadata(raw) {
   return block ? (parseDocument(block[1]).toJS() ?? {}) : {}
 }
 
-// 使用与博客路由相同的分类和标签键。
+// 使用与博客路由相同的标签键。
 function termKey(value) {
   return value.trim().toLocaleLowerCase().replace(/[\\/]+/g, '-').replace(/\s+/g, '-')
 }
@@ -108,13 +106,12 @@ function termName(value) {
 
 function termSelection(data) {
   const { kind, name } = data ?? {}
-  if (kind !== 'category' && kind !== 'tags') fail('请选择分类或标签。')
+  if (kind !== 'tags') fail('请选择标签。')
   if (typeof name !== 'string' || !name.trim()) fail('请填写名称。')
   return { kind, name: name.trim() }
 }
 
-function postTerms(post, kind) {
-  if (kind === 'category') return typeof post.category === 'string' && post.category.trim() ? [post.category] : []
+function postTerms(post) {
   return Array.isArray(post.tags) ? post.tags.filter(name => typeof name === 'string' && name.trim()) : []
 }
 
@@ -136,7 +133,7 @@ async function writeTerms(terms) {
 export async function listTerms(posts = undefined) {
   posts ??= await listPosts()
   const saved = await savedTerms()
-  return Object.fromEntries(['category', 'tags'].map(kind => {
+  return Object.fromEntries(['tags'].map(kind => {
     const entries = new Map()
     for (const post of posts) {
       const used = new Map(postTerms(post, kind).map(name => [termKey(name), name]))
@@ -187,8 +184,7 @@ async function readPosts(ref) {
     const data = metadata(await repoGit(['show', post.blob]))
     post.title = typeof data.title === 'string' ? data.title : post.path.slice(postsDir.length)
     post.date = String(data.pubDate ?? '').slice(0, 10)
-    post.category = postTerms(data, 'category')[0] ?? ''
-    post.tags = postTerms(data, 'tags')
+    post.tags = postTerms(data)
     post.draft = data.draft === true
   }
   return posts.filter(post => !post.draft).sort((a, b) => b.date.localeCompare(a.date) || a.title.localeCompare(b.title, 'zh-CN'))
@@ -287,8 +283,7 @@ export async function deleteTerm(data) {
       const document = parseDocument(block[1])
       const article = document.toJS()
       if (!article || article.draft === true || !postTerms(article, kind).some(matches)) continue
-      if (kind === 'category') document.delete('category')
-      else for (let index = article.tags.length - 1; index >= 0; index -= 1) {
+      for (let index = article.tags.length - 1; index >= 0; index -= 1) {
         if (matches(article.tags[index])) document.deleteIn(['tags', index])
       }
       const yaml = document.toString({ lineWidth: 0 }).trimEnd()
@@ -297,7 +292,7 @@ export async function deleteTerm(data) {
     if (updated.length !== data.count) fail('使用这个项目的文章数量已变化，请确认最新列表后重试。', 409)
     if (!updated.length) return null
     for (const post of updated) await writeFile(post.file, post.markdown)
-    return ship(dir, git, updated.map(post => post.path), `post: 删除${kind === 'category' ? '分类' : '标签'} ${name}`)
+    return ship(dir, git, updated.map(post => post.path), `post: 删除标签 ${name}`)
   })
 
   const saved = await savedTerms()

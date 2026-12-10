@@ -1,4 +1,4 @@
-const labels = { category: '分类', tags: '标签' }
+const labels = { tags: '标签' }
 const kinds = Object.keys(labels)
 const keyFor = name => name.trim().toLocaleLowerCase().replace(/[\\/]+/g, '-').replace(/\s+/g, '-')
 
@@ -17,7 +17,7 @@ export function setupTerms({ post, changed, loadPosts }) {
     selected: [],
     active: -1,
   }]))
-  let catalog = { category: [], tags: [] }
+  let catalog = { tags: [] }
   let busy = false
   let locked = false
 
@@ -131,8 +131,7 @@ export function setupTerms({ post, changed, loadPosts }) {
       name = result.name
     }
     picker.input.value = ''
-    if (kind === 'category') picker.selected = [name]
-    else if (!picker.selected.some(tag => keyFor(tag) === keyFor(name))) picker.selected.push(name)
+    if (!picker.selected.some(tag => keyFor(tag) === keyFor(name))) picker.selected.push(name)
     renderChips(kind)
     changed()
     return true
@@ -250,10 +249,9 @@ export function setupTerms({ post, changed, loadPosts }) {
 
   return {
     receive,
-    values: () => ({ category: pickers.category.selected[0] ?? '', tags: pickers.tags.selected }),
+    values: () => ({ tags: pickers.tags.selected }),
     restore(data) {
       const tags = typeof data.tags === 'string' ? data.tags.split(/[,，、]/u) : data.tags
-      pickers.category.selected = typeof data.category === 'string' && data.category.trim() ? [data.category.trim()] : []
       pickers.tags.selected = Array.isArray(tags) ? [...new Set(tags.filter(tag => typeof tag === 'string').map(tag => tag.trim()).filter(Boolean))] : []
       for (const kind of kinds) {
         pickers[kind].input.value = ''

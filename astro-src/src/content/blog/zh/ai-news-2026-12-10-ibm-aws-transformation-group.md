@@ -2,8 +2,8 @@
 title: "IBM 与 AWS 组建联合转型团队，把「认证过的 AI 智能体」卖进企业核心流程"
 description: "IBM 与 AWS 宣布成立 IBM AWS Transformation Group，为企业提供经认证的行业 AI 智能体，同时帮助企业为后量子时代的风险做准备。"
 pubDate: 2026-12-10
-category: "AI 新闻"
 tags:
+  - "AI 新闻"
   - "AI"
   - "企业应用"
   - "智能体"

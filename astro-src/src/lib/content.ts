@@ -72,25 +72,9 @@ function collectTerms(
   )
 }
 
-export async function getCategories(locale: Locale) {
-  const posts = await getBlogPosts(locale)
-  return collectTerms(posts, locale, (post) =>
-    post.data.category ? [post.data.category] : [],
-  )
-}
-
 export async function getTags(locale: Locale) {
   const posts = await getBlogPosts(locale)
   return collectTerms(posts, locale, (post) => post.data.tags)
-}
-
-export async function getPostsByCategory(locale: Locale, slug: string) {
-  const posts = await getBlogPosts(locale)
-  return posts.filter(
-    (post) =>
-      post.data.category !== undefined &&
-      taxonomySlug(post.data.category) === slug,
-  )
 }
 
 export async function getPostsByTag(locale: Locale, slug: string) {
@@ -125,7 +109,6 @@ export async function hasLocalePath(locale: Locale, path: string) {
   if (
     path === '' ||
     path === 'posts' ||
-    path === 'posts/category' ||
     path === 'posts/tag'
   ) {
     return true
@@ -135,12 +118,6 @@ export async function hasLocalePath(locale: Locale, path: string) {
     const posts = await getBlogPosts(locale)
     return blogPage <= pageCount(posts.length)
   }
-  const categoryPage = /^posts\/category\/(.+)\/page\/(\d+)$/.exec(path)
-  if (categoryPage) {
-    const page = Number(categoryPage[2])
-    const posts = await getPostsByCategory(locale, categoryPage[1])
-    return page >= 2 && page <= pageCount(posts.length)
-  }
   const tagPage = /^posts\/tag\/(.+)\/page\/(\d+)$/.exec(path)
   if (tagPage) {
     const page = Number(tagPage[2])
@@ -149,14 +126,6 @@ export async function hasLocalePath(locale: Locale, path: string) {
   }
   if (path.startsWith('posts/')) {
     const posts = await getBlogPosts(locale)
-    if (path.startsWith('posts/category/')) {
-      const slug = path.slice('posts/category/'.length)
-      return posts.some(
-        (post) =>
-          post.data.category !== undefined &&
-          taxonomySlug(post.data.category) === slug,
-      )
-    }
     if (path.startsWith('posts/tag/')) {
       const slug = path.slice('posts/tag/'.length)
       return posts.some((post) =>
@@ -201,41 +170,24 @@ function slugSet(posts: BlogPost[]) {
     .join('|')
 }
 
-async function termPosts(
-  locale: Locale,
-  kind: 'tag' | 'category',
-  slug: string,
-) {
-  return kind === 'tag'
-    ? getPostsByTag(locale, slug)
-    : getPostsByCategory(locale, slug)
-}
-
-async function termList(locale: Locale, kind: 'tag' | 'category') {
-  return kind === 'tag' ? getTags(locale) : getCategories(locale)
-}
-
-// 分类与标签名会随语言转换（编程 → 程式設計），slug 因此不同。
+// 标签名会随语言转换（编程 → 程式設計），slug 因此不同。
 // 用同一批文章反查目标语言里的对应条目，保证切换语言后仍停在同一页。
 export async function mappedTermPath(locale: Locale, path: string) {
-  const match = /^posts\/(tag|category)\/(.+)$/.exec(path)
+  const match = /^posts\/tag\/(.+)$/.exec(path)
   if (!match) return undefined
-  const kind = match[1] as 'tag' | 'category'
-  const slug = match[2]
+  const slug = match[1]
   let sourcePosts: BlogPost[] = []
   for (const candidate of locales) {
-    const term = (await termList(candidate, kind)).find(
-      (item) => item.slug === slug,
-    )
+    const term = (await getTags(candidate)).find((item) => item.slug === slug)
     if (!term) continue
-    sourcePosts = await termPosts(candidate, kind, slug)
+    sourcePosts = await getPostsByTag(candidate, slug)
     break
   }
   if (sourcePosts.length === 0) return undefined
   const key = slugSet(sourcePosts)
-  for (const term of await termList(locale, kind)) {
-    const posts = await termPosts(locale, kind, term.slug)
-    if (slugSet(posts) === key) return `posts/${kind}/${term.slug}`
+  for (const term of await getTags(locale)) {
+    const posts = await getPostsByTag(locale, term.slug)
+    if (slugSet(posts) === key) return `posts/tag/${term.slug}`
   }
   return undefined
 }
@@ -246,7 +198,7 @@ export async function localeHref(locale: Locale, path: string) {
   const mapped = await mappedTermPath(locale, path)
   if (mapped) return getRelativeLocaleUrl(locale, mapped)
   if (path.startsWith('posts/category')) {
-    return getRelativeLocaleUrl(locale, 'posts/category')
+    return getRelativeLocaleUrl(locale, 'posts/tag')
   }
   if (path.startsWith('posts/tag')) {
     return getRelativeLocaleUrl(locale, 'posts/tag')

@@ -3,8 +3,8 @@ title: "重搭博客：Hexo 8 + anzhiyu 的三个坑"
 description: "把只有构建产物的博客重建成可维护的源站，顺便记下 hexo-cli 不吭声、子路径部署和主题外链三件事。"
 pubDate: 2026-11-20
 updatedDate: 2026-11-20
-category: "折腾"
 tags:
+  - "折腾"
   - "Hexo"
   - "博客"
   - "前端"

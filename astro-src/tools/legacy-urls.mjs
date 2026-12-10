@@ -37,13 +37,12 @@ function taxonomySlug(value) {
   return value.trim().toLocaleLowerCase().replace(/[\\/]+/g, '-').replace(/\s+/g, '-')
 }
 
-// 旧 Hexo 的标签/分类 slug：保留大小写，空格与点号变成连字符。
+// 旧 Hexo 的标签 slug：保留大小写，空格与点号变成连字符。
 function hexoSlug(value) {
   return value.replace(/[^A-Za-z0-9一-鿿]+/g, '-').replace(/^-+|-+$/g, '')
 }
 
 const posts = []
-const categories = new Set()
 const tags = new Set()
 for (const name of readdirSync(content).filter((file) => file.endsWith('.md'))) {
   const data = frontMatter(readFileSync(join(content, name), 'utf8'))
@@ -51,7 +50,6 @@ for (const name of readdirSync(content).filter((file) => file.endsWith('.md'))) 
   const slug = name.replace(/\.md$/, '')
   const [year, month, day] = String(data.pubDate).split('-')
   posts.push({ slug, year, month, day })
-  if (data.category) categories.add(data.category)
   for (const tag of Array.isArray(data.tags) ? data.tags : []) tags.add(tag)
 }
 
@@ -64,10 +62,11 @@ for (const post of posts) {
   redirects.set(`archives/${post.year}/${post.month}`, 'posts')
 }
 redirects.set('page/2', 'posts/page/2')
-redirects.set('categories', 'posts/category')
+redirects.set('categories', 'posts/tag')
 redirects.set('tags', 'posts/tag')
-for (const category of categories) {
-  redirects.set(`categories/${hexoSlug(category)}`, `posts/category/${taxonomySlug(category)}`)
+// 分类已并入标签，旧的分类地址指向同名标签页。
+for (const tag of tags) {
+  redirects.set(`categories/${hexoSlug(tag)}`, `posts/tag/${taxonomySlug(tag)}`)
 }
 for (const tag of tags) {
   redirects.set(`tags/${hexoSlug(tag)}`, `posts/tag/${taxonomySlug(tag)}`)

@@ -37,7 +37,6 @@ const body = `---
 title: "${title.replaceAll('"', '\\"')}"
 description: ""
 pubDate: ${ymd}
-category: "折腾"
 tags: []
 ---
 

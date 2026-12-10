@@ -3,8 +3,8 @@ title: "用 canvas 写一段开场动画，以及怎么给它写自检"
 description: "粒子、扫描线、噪点堆出来的 5 秒开场，以及在没有浏览器的情况下怎么验证它真的能跑。"
 pubDate: 2026-11-30
 updatedDate: 2026-11-30
-category: "前端"
 tags:
+  - "前端"
   - "Canvas"
   - "动画"
   - "测试"

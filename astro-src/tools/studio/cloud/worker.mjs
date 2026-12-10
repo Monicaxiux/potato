@@ -25,7 +25,6 @@ function parsePost(file) {
     ...file, block, draft: data.draft === true,
     title: typeof data.title === 'string' ? data.title : file.path.slice(postsDirectory.length),
     date: String(data.pubDate ?? '').slice(0, 10),
-    category: typeof data.category === 'string' ? data.category.trim() : '',
     tags: Array.isArray(data.tags) ? data.tags.filter(tag => typeof tag === 'string' && tag.trim()) : [],
   }
 }
@@ -42,12 +41,12 @@ async function currentPosts(token) {
 
 function publishedPosts(state) {
   return state.posts.filter(post => !post.draft)
-    .map(({ path, sha, title, date, category, tags }) => ({ path, blob: sha, title, date, category, tags }))
+    .map(({ path, sha, title, date, tags }) => ({ path, blob: sha, title, date, tags }))
     .sort((a, b) => b.date.localeCompare(a.date) || a.title.localeCompare(b.title, 'zh-CN'))
 }
 
-function termsOf(post, kind) {
-  return kind === 'category' ? (post.category ? [post.category] : []) : post.tags
+function termsOf(post) {
+  return post.tags
 }
 
 export async function snapshot(token) {
@@ -57,10 +56,10 @@ export async function snapshot(token) {
 
 async function listTerms(env, posts) {
   const saved = await env.DB.prepare('SELECT kind, term_key, name FROM studio_terms').all()
-  return Object.fromEntries(['category', 'tags'].map(kind => {
+  return Object.fromEntries(['tags'].map(kind => {
     const entries = new Map()
     for (const post of posts) {
-      for (const [key, name] of new Map(termsOf(post, kind).map(name => [termKey(name), name]))) {
+      for (const [key, name] of new Map(termsOf(post).map(name => [termKey(name), name]))) {
         const term = entries.get(key) ?? { name, count: 0 }
         term.count += 1
         entries.set(key, term)
@@ -74,17 +73,16 @@ async function listTerms(env, posts) {
 }
 
 function articleInput(data) {
-  const { title, body, description = '', category = '', tags = [] } = data ?? {}
-  if (![title, body, description, category].every(value => typeof value === 'string') || !title.trim() || !body.trim() || !Array.isArray(tags))
+  const { title, body, description = '', tags = [] } = data ?? {}
+  if (![title, body, description].every(value => typeof value === 'string') || !title.trim() || !body.trim() || !Array.isArray(tags))
     fail('请填写文章标题与正文。')
   const name = [...title.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '')]
     .slice(0, 56).join('').replace(/-$/, '')
-  const categoryLine = category.trim() ? 'category: ' + JSON.stringify(requiredName(category)) + '\n' : ''
   const keywords = [...new Map(tags.map(requiredName).map(tag => [termKey(tag), tag])).values()]
   const tagsLine = keywords.length ? '\n' + keywords.map(tag => '  - ' + JSON.stringify(tag)).join('\n') : ' []'
   return {
     slug: reserved.includes(name) ? 'post-' + name : name || 'post',
-    markdown: date => `---\ntitle: ${JSON.stringify(title.trim())}\ndescription: ${JSON.stringify(description.trim())}\npubDate: ${date}\n${categoryLine}tags:${tagsLine}\n---\n\n${body.trimEnd()}\n`,
+    markdown: date => `---\ntitle: ${JSON.stringify(title.trim())}\ndescription: ${JSON.stringify(description.trim())}\npubDate: ${date}\ntags:${tagsLine}\n---\n\n${body.trimEnd()}\n`,
     title: title.trim(),
   }
 }
@@ -122,7 +120,7 @@ async function deleteArticle(data, token) {
 
 function selectedTerm(data) {
   const { kind, name, count } = data ?? {}
-  if (!['category', 'tags'].includes(kind) || typeof name !== 'string' || !name.trim()) fail('请选择分类或标签。')
+  if (kind !== 'tags' || typeof name !== 'string' || !name.trim()) fail('请选择标签。')
   return { kind, name: name.trim(), count, key: termKey(name) }
 }
 
@@ -130,19 +128,18 @@ async function removeTerm(data, token) {
   const { kind, name, count, key } = selectedTerm(data)
   const state = await currentPosts(token)
   const matches = value => termKey(value) === key
-  const affected = state.posts.filter(post => !post.draft && termsOf(post, kind).some(matches))
+  const affected = state.posts.filter(post => !post.draft && termsOf(post).some(matches))
   if (!affected.length) return { commit: null }
   if (affected.length !== count) fail('关联文章数量已变化，请刷新列表后重试。', 409)
   const updates = affected.map(post => {
     const document = parseDocument(post.block[1])
-    if (kind === 'category') document.delete('category')
-    else for (let index = post.tags.length - 1; index >= 0; index--) {
+    for (let index = post.tags.length - 1; index >= 0; index--) {
       if (matches(post.tags[index])) document.deleteIn(['tags', index])
     }
     return { path: post.path, mode: post.mode, type: 'blob',
       content: `---\n${document.toString({ lineWidth: 0 }).trimEnd()}\n---\n${post.raw.slice(post.block[0].length)}` }
   })
-  return { commit: await commitFiles(token, state, updates, `post: 删除${kind === 'category' ? '分类' : '标签'} ${name}`) }
+  return { commit: await commitFiles(token, state, updates, `post: 删除标签 ${name}`) }
 }
 
 const mutations = {
@@ -182,7 +179,7 @@ async function queue(action, data, env, posts) {
     const { kind, key, count } = selectedTerm(data)
     const catalog = await listTerms(env, posts)
     const found = catalog[kind].find(term => termKey(term.name) === key)
-    if (!found || found.count !== count) fail('分类或标签已更新，请刷新列表。', 409)
+    if (!found || found.count !== count) fail('标签已更新，请刷新列表。', 409)
     if (!count) {
       await env.DB.prepare('DELETE FROM studio_terms WHERE kind = ? AND term_key = ?').bind(kind, key).run()
       return { commit: null, terms: await listTerms(env, posts) }

@@ -77,17 +77,9 @@
         <section class="settings" aria-labelledby="settings-label">
           <div class="settings-head">
             <h2 id="settings-label">文章设置</h2>
-            <button type="button" id="manage-terms" aria-haspopup="dialog">分类与标签管理</button>
+            <button type="button" id="manage-terms" aria-haspopup="dialog">标签管理</button>
           </div>
           <div class="fields">
-            <div class="term-field" data-term="category">
-              <label for="category">分类</label>
-              <div class="term-picker">
-                <input id="category" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="category-options" autocomplete="off" placeholder="选择或新建分类">
-                <ul id="category-options" class="term-options" role="listbox" aria-label="分类选项" hidden></ul>
-              </div>
-              <div id="category-selected" class="term-chips"></div>
-            </div>
             <div class="term-field" data-term="tags">
               <label for="tags">标签</label>
               <div class="term-picker">
@@ -144,20 +136,12 @@
   <dialog id="term-manager" class="manager-dialog" aria-labelledby="term-manager-title">
     <header class="manager-head">
       <div class="manager-title-row">
-        <h2 id="term-manager-title">分类与标签管理</h2>
+        <h2 id="term-manager-title">标签管理</h2>
         <button type="button" id="close-terms" autofocus>关闭</button>
       </div>
     </header>
     <div class="manager-content">
       <fieldset id="term-controls" class="term-manager-grid">
-        <section aria-labelledby="categories-heading">
-          <h3 id="categories-heading">分类</h3>
-          <form data-create-term="category">
-            <input name="name" aria-label="新分类名称" placeholder="新分类名称" required>
-            <button type="submit">新建</button>
-          </form>
-          <ul id="category-catalog" aria-label="分类列表"></ul>
-        </section>
         <section aria-labelledby="tags-heading">
           <h3 id="tags-heading">标签</h3>
           <form data-create-term="tags">

@@ -13,7 +13,6 @@ const blog = defineCollection({
     draft: z.boolean().optional(),
     // Higher numbers stay above other pinned posts. Omit or use 0 to leave a post in date order.
     pin: z.number().int().min(0).max(99).optional().default(0),
-    category: z.string().min(1).optional(),
     tags: z.array(z.string().min(1)).default([]),
   }),
 })

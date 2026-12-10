@@ -13,16 +13,12 @@
     "description": "Astro Air の記事。",
     "latest": "最近の記事",
     "shuffle": "シャッフル",
-    "categories": "カテゴリー",
-    "categoriesDescription": "すべてのカテゴリー。",
-    "categoryDescription": "「{name}」の記事。",
     "tags": "タグ",
     "tagsDescription": "すべてのタグ。",
     "tagDescription": "「{name}」タグの記事。"
   },
   "post": {
     "author": "著者",
-    "filedUnder": "収録",
     "updated": "更新",
     "lastModified": "最終更新",
     "readingTime": "約 {minutes} 分で読めます",

@@ -3,8 +3,8 @@ title: "给 AI 接 MCP 之前，先回答它能看什么、能改什么"
 description: "MCP 让工具接入更统一，却不会替应用决定权限。从只读项目看板开始，分清认证、授权和人工确认。"
 pubDate: 2026-12-01
 updatedDate: 2026-12-01
-category: "AI 实践"
 tags:
+  - "AI 实践"
   - "AI"
   - "MCP"
 ---

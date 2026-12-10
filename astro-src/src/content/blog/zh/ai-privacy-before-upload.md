@@ -3,8 +3,8 @@ title: "把文件交给 AI 之前，先检查这四件事"
 description: "用项目周报做例子，说明怎么为 AI 准备最少必要的数据，以及如何区分聊天产品、API、插件和团队授权。"
 pubDate: 2026-12-01
 updatedDate: 2026-12-01
-category: "AI 实践"
 tags:
+  - "AI 实践"
   - "AI"
   - "隐私"
 ---

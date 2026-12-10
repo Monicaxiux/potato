@@ -13,16 +13,12 @@
     "description": "Astro Air 的文章。",
     "latest": "近期文章",
     "shuffle": "換一批",
-    "categories": "分類",
-    "categoriesDescription": "全部分類。",
-    "categoryDescription": "歸入「{name}」的文章。",
     "tags": "標籤",
     "tagsDescription": "全部標籤。",
     "tagDescription": "帶有「{name}」標籤的文章。"
   },
   "post": {
     "author": "作者",
-    "filedUnder": "收錄於",
     "updated": "更新於",
     "lastModified": "最後修改於",
     "readingTime": "閱讀約 {minutes} 分鐘",

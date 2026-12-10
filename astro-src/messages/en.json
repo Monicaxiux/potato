@@ -13,16 +13,12 @@
     "description": "Posts from Astro Air.",
     "latest": "Latest Posts",
     "shuffle": "Shuffle",
-    "categories": "Categories",
-    "categoriesDescription": "All categories.",
-    "categoryDescription": "Posts filed under {name}.",
     "tags": "Tags",
     "tagsDescription": "All tags.",
     "tagDescription": "Posts tagged {name}."
   },
   "post": {
     "author": "Author",
-    "filedUnder": "Filed under",
     "updated": "Updated",
     "lastModified": "Last modified",
     "readingTime": "{minutes} min read",

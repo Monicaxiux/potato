@@ -19,13 +19,13 @@ try {
   await writeFile(join(repo, 'README.md'), 'private, staged user changes')
   git(repo, 'add', 'README.md')
   const before = git(repo, 'status', '--porcelain')
-  const category = { kind: 'category', name: '工作台自测分类' }
   const tag = { kind: 'tags', name: 'Studio Test' }
-  assert.equal((await createTerm(category)).name, category.name)
+  const other = { kind: 'tags', name: '工作台自测标签' }
   assert.equal((await createTerm(tag)).name, tag.name)
+  assert.equal((await createTerm(other)).name, other.name)
   assert.equal((await createTerm({ ...tag, name: 'studio-test' })).name, tag.name)
-  assert.deepEqual((await listTerms()).category.find(term => term.name === category.name), { name: category.name, count: 0 })
-  const article = { title: '发布自测 "A"', slug: 'studio-发布自测', category: category.name, tags: [tag.name, 'Node.js'], body: '正文\n\n## 写作与测试', date: '2031-12-10' }
+  assert.deepEqual((await listTerms()).tags.find(term => term.name === other.name), { name: other.name, count: 0 })
+  const article = { title: '发布自测 "A"', slug: 'studio-发布自测', tags: [tag.name, other.name, 'Node.js'], body: '正文\n\n## 写作与测试', date: '2031-12-10' }
   await assert.rejects(publish({ ...article, slug: '../bad' }), { status: 400 })
   const result = await publish(article)
   assert.equal(result.commit, git(origin, 'rev-parse', 'main'))
@@ -40,22 +40,21 @@ try {
   assert.deepEqual(await publish(article), result)
   await assert.rejects(publish({ ...article, body: '另一篇文章' }), { status: 409 })
   const first = (await listPosts()).find(post => post.path.endsWith('/studio-发布自测.md'))
-  assert.equal(first.category, category.name)
-  assert.deepEqual(first.tags, [tag.name, 'Node.js'])
+  assert.deepEqual(first.tags, [tag.name, other.name, 'Node.js'])
+  assert.equal('category' in first, false)
   assert.equal((await listTerms()).tags.find(term => term.name === tag.name).count, 1)
   await assert.rejects(deleteTerm({ ...tag, count: 0 }), { status: 409 })
   const withoutTag = await deleteTerm({ ...tag, count: 1 })
   assert.ok(withoutTag.commit)
   assert.ok(!withoutTag.terms.tags.some(term => term.name === tag.name))
-  const withoutCategory = await deleteTerm({ ...category, count: 1 })
-  assert.ok(withoutCategory.commit)
+  const withoutOther = await deleteTerm({ ...other, count: 1 })
+  assert.ok(withoutOther.commit)
   const selected = (await listPosts()).find(post => post.path === first.path)
   assert.deepEqual(selected.tags, ['Node.js'])
-  assert.equal(selected.category, '')
-  assert.ok(!withoutCategory.terms.category.some(term => term.name === category.name))
+  assert.ok(!withoutOther.terms.tags.some(term => term.name === other.name))
   assert.match(git(origin, 'show', `main:${first.path}`), /正文\n\n## 写作与测试/)
   assert.match(git(origin, 'show', 'main:zh-tw/posts/studio-发布自测/index.html'), /寫作與測試/)
-  assert.equal((await deleteTerm({ ...category, count: 0 })).commit, null)
+  assert.equal((await deleteTerm({ ...other, count: 0 })).commit, null)
   const automatic = { title: 'Studio 发布自测', body: '同名的新文章', date: '2032-02-01' }
   const second = await publish(automatic)
   assert.match(second.url, /-2\/$/)
@@ -97,7 +96,7 @@ try {
   assert.equal(git(repo, 'rev-parse', 'HEAD'), savedHead)
   assert.equal(git(repo, 'rev-parse', '--abbrev-ref', 'HEAD'), 'scratch')
   git(repo, 'checkout', '--quiet', 'main')
-  console.log('通过：分类和标签的新建与删除、同名自动网址、文章发布删除、工作区隔离、本地同步和分支隔离')
+  console.log('通过：标签新建与删除、同名自动网址、文章发布删除、工作区隔离、本地同步和分支隔离')
 } finally {
   await rm(temp, { recursive: true, force: true })
 }

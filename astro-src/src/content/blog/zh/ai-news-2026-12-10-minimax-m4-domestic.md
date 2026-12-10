@@ -2,8 +2,8 @@
 title: "MiniMax M4 挤进信通院榜单前十，国产模型的差距落在哪"
 description: "在信通院 12 月「方升」综合能力榜单前十中，MiniMax M4 是唯一上榜的国产模型，复杂学科推理四项测试已与 Opus 5.5、Gemini 4 Carbon 不相上下。"
 pubDate: 2026-12-10
-category: "AI 新闻"
 tags:
+  - "AI 新闻"
   - "AI"
   - "国产大模型"
   - "评测"

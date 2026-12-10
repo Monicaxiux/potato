@@ -3,8 +3,8 @@ title: "RAG 知识库答不准，先看它到底找到了哪一页"
 description: "把知识库问答拆成检索、答案和引用三道检查。用一条退换政策说明该换模型、修索引，还是直接说不知道。"
 pubDate: 2026-12-01
 updatedDate: 2026-12-01
-category: "AI 实践"
 tags:
+  - "AI 实践"
   - "AI"
   - "RAG"
 ---

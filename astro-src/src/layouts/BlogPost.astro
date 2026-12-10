@@ -10,7 +10,7 @@ import TableOfContents from '../components/blog/TableOfContents.astro'
 import Prose from '../components/content/Prose.astro'
 import { config } from '../config'
 import { useTranslations } from '../i18n'
-import { localeFromParam, taxonomySlug } from '../lib/content'
+import { localeFromParam } from '../lib/content'
 import { localizedText } from '../lib/site'
 import Layout from './Layout.astro'
 import 'dayjs/locale/ja'
@@ -33,7 +33,6 @@ const {
   author,
   pubDate,
   updatedDate,
-  category,
   tags,
   slug,
   headings = [],
@@ -66,21 +65,6 @@ const modifiedLabel = modified?.isValid()
       >
         <span> {t('post.author')} {authorName} </span>
         <span aria-hidden="true">·</span>
-        {category && (
-          <span>
-            {t('post.filedUnder')}{' '}
-            <a
-              href={getRelativeLocaleUrl(
-                lang,
-                `posts/category/${taxonomySlug(category)}`,
-              )}
-              class='text-accent no-underline hover:text-accent-hover dark:text-accent-dark dark:hover:text-accent-dark-hover'
-            >
-              {category}
-            </a>
-          </span>
-        )}
-        {category && <span aria-hidden='true'>·</span>}
         <span
           class="inline-block w-fit"
           transition:name={`time-${lang}-${slug}`}
