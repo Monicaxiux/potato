@@ -35,7 +35,14 @@ function convertBody(body) {
 function convertMarkdown(raw) {
   const match = /^---\n([\s\S]*?)\n---\n?/.exec(raw)
   if (!match) return convertBody(raw)
-  const frontMatter = converter(match[1])
+  // 图片路径是文件系统里的真实名字，转成繁体就指不到了，先占位再还原。
+  const guarded = []
+  const placeholder = match[1].replace(/^(\s*photo:\s*)(.+)$/gm, (_, prefix, path) => {
+    guarded.push(path)
+    return `${prefix}@@PHOTO${guarded.length - 1}@@`
+  })
+  let frontMatter = converter(placeholder)
+  frontMatter = frontMatter.replace(/@@PHOTO(\d+)@@/g, (_, index) => guarded[Number(index)])
   const body = raw.slice(match[0].length)
   return `---\n${frontMatter}\n---\n${convertBody(body)}`
 }

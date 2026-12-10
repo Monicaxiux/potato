@@ -20,6 +20,7 @@ function applyTheme() {
   themeButton.title = label
   themeButton.setAttribute('aria-label', label)
   if (!$('preview-view').hidden) setPreview(true)
+  if (!$('photo-view').hidden) setPreview(false, 'photo')
 }
 applyTheme()
 themeMedia.addEventListener('change', applyTheme)
@@ -174,12 +175,22 @@ async function post(path, data) {
   throw new Error('任务仍在队列中，无需重新提交。可在 GitHub Actions 手动运行发布工作流。')
 }
 
-async function setPreview(active) {
+function setView(view) {
+  return view === 'preview' ? setPreview(true) : setPreview(false, view)
+}
+
+async function setPreview(active, view = active ? 'preview' : 'write') {
   const request = ++previewRequest
-  $('write').setAttribute('aria-pressed', String(!active))
-  $('preview').setAttribute('aria-pressed', String(active))
-  $('write-view').hidden = active
-  $('preview-view').hidden = !active
+  $('write').setAttribute('aria-pressed', String(view === 'write'))
+  $('preview').setAttribute('aria-pressed', String(view === 'preview'))
+  $('photograph').setAttribute('aria-pressed', String(view === 'photo'))
+  $('write-view').hidden = view !== 'write'
+  $('preview-view').hidden = view !== 'preview'
+  $('photo-view').hidden = view !== 'photo'
+  // 文章专用的标题、标签、发布区在摄影页签里没有意义，整块收起来。
+  const photoMode = view === 'photo'
+  for (const block of document.querySelectorAll('[data-article-only]')) block.hidden = photoMode
+  document.querySelector('.editor')?.classList.toggle('is-photo', photoMode)
   if (!active) return
   frame.hidden = true
   const hint = $('preview-message')
@@ -203,8 +214,9 @@ async function setPreview(active) {
     if (request === previewRequest) hint.textContent = '预览失败，请重新点击预览。' + error.message
   }
 }
-$('write').addEventListener('click', () => setPreview(false))
-$('preview').addEventListener('click', () => setPreview(true))
+$('write').addEventListener('click', () => setView('write'))
+$('preview').addEventListener('click', () => setView('preview'))
+$('photograph').addEventListener('click', () => setView('photo'))
 
 function lock(locked) {
   pushing = locked
@@ -379,7 +391,6 @@ manager.addEventListener('cancel', event => {
 })
 
 // 照片发布：先在浏览器里压到长边 1600px 的 JPEG，手机原图也能塞进请求体。
-const photoDialog = $('photo-publisher')
 let photoData = ''
 
 async function compressPhoto(file) {
@@ -397,17 +408,14 @@ async function compressPhoto(file) {
   return { dataUrl: canvas.toDataURL('image/jpeg', 0.82), width, height }
 }
 
-$('open-photo').addEventListener('click', () => {
-  photoDialog.showModal()
+// 切到摄影页签时，拍摄时间默认填当前本地时间。
+function defaultsPhotoTaken() {
+  if ($('photo-taken').value) return
   const now = new Date()
   const pad = value => String(value).padStart(2, '0')
   $('photo-taken').value = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`
-  $('photo-name').focus()
-})
-$('close-photo').addEventListener('click', () => photoDialog.close())
-photoDialog.addEventListener('cancel', () => {
-  photoData = ''
-})
+}
+$('photograph').addEventListener('click', defaultsPhotoTaken)
 
 $('photo-file').addEventListener('change', async (event) => {
   const file = event.target.files?.[0]

@@ -73,8 +73,8 @@ h1 { font-size: clamp(1.5rem, 4.8vw, 1.875rem); font-weight: 600; }
 input::placeholder, textarea::placeholder { color: var(--muted); }
 .delivery { flex-wrap: wrap; justify-content: space-between; gap: .65rem; border-top: 1px solid var(--line); padding-top: 1rem; }
 .destination { color: var(--muted); font-size: .875rem; }
-#publish, #open-photo, #publish-photo { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 44px; border: 1px solid currentColor; border-radius: .45rem; padding-inline: .85rem; color: var(--accent); }
-#publish:hover:enabled, #open-photo:hover:enabled, #publish-photo:hover:enabled { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+#publish, #publish-photo { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 44px; border: 1px solid currentColor; border-radius: .45rem; padding-inline: .85rem; color: var(--accent); }
+#publish:hover:enabled, #publish-photo:hover:enabled { background: color-mix(in srgb, var(--accent) 10%, transparent); }
 #result { flex-basis: 100%; font-size: .875rem; white-space: pre-wrap; overflow-wrap: anywhere; }
 #result a, #manager-status a, #term-manager-status a, #photo-status a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
 #photo-preview { margin: 0; }
@@ -199,3 +199,17 @@ body:has(.manager-dialog[open]) { overflow: hidden; }
 @media (max-width: 540px) {
   #term-manager { height: 86dvh; }
 }
+
+#photo-view { display: flex; flex-direction: column; gap: .7rem; }
+#photo-view > label.field-label { display: block; }
+#photo-view .field-block { grid-column: auto; }
+#photo-view .field-block:last-child { grid-column: 1 / -1; }
+#photo-view #photo-file { margin-top: .28rem; }
+.photo-actions { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }
+.photo-actions #photo-status { flex: 1 1 12rem; min-width: 0; }
+@media (max-width: 540px) {
+  .photo-fields { grid-template-columns: 1fr; }
+}
+
+/* 摄影视图：照片表单自身就是编辑区内容。 */
+.editor.is-photo #photo-view { min-height: 100%; }

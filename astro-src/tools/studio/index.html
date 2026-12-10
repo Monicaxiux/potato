@@ -37,6 +37,7 @@
       <div class="view-switch" role="group" aria-label="编辑器视图">
         <button type="button" id="write" aria-pressed="true">撰写</button>
         <button type="button" id="preview" aria-pressed="false">预览</button>
+        <button type="button" id="photograph" aria-pressed="false">摄影</button>
       </div>
       <a class="visit" href="https://monicaxiux.github.io/potato/" target="_blank" rel="noopener noreferrer">访问博客 <svg class="icon" aria-hidden="true"><use href="#s-out"/></svg></a>
     </nav>
@@ -49,8 +50,8 @@
     <div class="workspace">
       <section class="editor" aria-label="文章编辑">
         <div class="writing-area">
-          <label class="field-label" for="title">文章标题</label>
-          <input id="title" class="title-input" autocomplete="off" placeholder="给文章起个标题…" required>
+          <label class="field-label" for="title" data-article-only>文章标题</label>
+          <input id="title" class="title-input" autocomplete="off" placeholder="给文章起个标题…" required data-article-only>
           <div id="write-view">
             <div class="format-bar">
               <label class="field-label" for="body">正文</label>
@@ -71,11 +72,37 @@
             <p id="preview-message" role="status"></p>
             <iframe id="preview-frame" sandbox title="文章正文预览" hidden></iframe>
           </div>
+          <div id="photo-view" hidden>
+            <label class="field-label" for="photo-file">照片文件</label>
+            <input id="photo-file" type="file" accept="image/jpeg,image/png,image/webp">
+            <p id="photo-note" role="status">上传前会在浏览器里压到长边 1600px 的 JPEG。</p>
+            <figure id="photo-preview" hidden>
+              <img alt="所选照片预览">
+            </figure>
+            <div class="fields photo-fields">
+              <div class="field-block">
+                <label for="photo-name">照片标题</label>
+                <input id="photo-name" type="text" autocomplete="off" placeholder="给这张照片起个名字…">
+              </div>
+              <div class="field-block">
+                <label for="photo-taken">拍摄时间</label>
+                <input id="photo-taken" type="datetime-local">
+              </div>
+              <div class="field-block">
+                <label for="photo-caption">描述</label>
+                <textarea id="photo-caption" rows="3" placeholder="这张照片拍的是什么，想记下什么"></textarea>
+              </div>
+            </div>
+            <div class="photo-actions">
+              <button id="publish-photo" type="button"><svg class="icon" aria-hidden="true"><use href="#s-send"/></svg><span>上传并发布</span></button>
+              <p id="photo-status" role="status"></p>
+            </div>
+          </div>
         </div>
-        <footer class="editor-foot"><span id="saved" role="status">草稿自动保存到此浏览器</span><span class="stats"><span id="body-format">Markdown</span><span id="count">0 字</span></span></footer>
+        <footer class="editor-foot" data-article-only><span id="saved" role="status">草稿自动保存到此浏览器</span><span class="stats"><span id="body-format">Markdown</span><span id="count">0 字</span></span></footer>
       </section>
       <div class="post-options">
-        <section class="settings" aria-labelledby="settings-label">
+        <section class="settings" aria-labelledby="settings-label" data-article-only>
           <div class="settings-head">
             <h2 id="settings-label">文章设置</h2>
             <button type="button" id="manage-terms" aria-haspopup="dialog">标签管理</button>
@@ -92,10 +119,9 @@
           </div>
           <p id="term-feedback" role="status" hidden></p>
         </section>
-        <section class="delivery" aria-label="发布到博客">
+        <section class="delivery" aria-label="发布到博客" data-article-only>
           <p class="destination">GitHub Pages · main</p>
           <button id="publish" type="button"><svg class="icon" aria-hidden="true"><use href="#s-send"/></svg><span>发布并推送</span></button>
-          <button id="open-photo" type="button"><svg class="icon" aria-hidden="true"><use href="#s-image"/></svg><span>发布照片</span></button>
           <p id="result" role="status" hidden></p>
         </section>
       </div>
@@ -129,42 +155,6 @@
           <button id="next-posts" type="button">下一页</button>
         </nav>
       </div>
-    </footer>
-  </dialog>
-  <dialog id="photo-publisher" class="manager-dialog" aria-labelledby="photo-title">
-    <header class="manager-head">
-      <div class="manager-title-row">
-        <h2 id="photo-title">发布照片</h2>
-        <button type="button" id="close-photo" autofocus>关闭</button>
-      </div>
-    </header>
-    <div class="manager-content">
-      <div class="fields">
-        <div class="field-block">
-          <label for="photo-file">照片文件</label>
-          <input id="photo-file" type="file" accept="image/jpeg,image/png,image/webp">
-          <p id="photo-note" role="status">上传前会在浏览器里压到长边 1600px 的 JPEG。</p>
-        </div>
-        <div class="field-block">
-          <label for="photo-name">标题</label>
-          <input id="photo-name" type="text" placeholder="给这张照片起个名字">
-        </div>
-        <div class="field-block">
-          <label for="photo-caption">描述</label>
-          <textarea id="photo-caption" rows="3" placeholder="这张照片拍的是什么，想记下什么"></textarea>
-        </div>
-        <div class="field-block">
-          <label for="photo-taken">拍摄时间</label>
-          <input id="photo-taken" type="datetime-local">
-        </div>
-      </div>
-      <figure id="photo-preview" hidden>
-        <img alt="所选照片预览">
-      </figure>
-    </div>
-    <footer class="manager-footer">
-      <p id="photo-status" role="status"></p>
-      <button id="publish-photo" type="button">上传并发布</button>
     </footer>
   </dialog>
   <dialog id="term-manager" class="manager-dialog" aria-labelledby="term-manager-title">
