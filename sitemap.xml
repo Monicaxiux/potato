@@ -67,6 +67,9 @@
     <loc>https://monicaxiux.github.io/potato/posts/page/2/</loc>
   </url>
   <url>
+    <loc>https://monicaxiux.github.io/potato/posts/page/3/</loc>
+  </url>
+  <url>
     <loc>https://monicaxiux.github.io/potato/posts/rescue-a-blog-without-source/</loc>
   </url>
   <url>
@@ -125,6 +128,9 @@
   </url>
   <url>
     <loc>https://monicaxiux.github.io/potato/posts/tag/%E9%9A%90%E7%A7%81/</loc>
+  </url>
+  <url>
+    <loc>https://monicaxiux.github.io/potato/posts/%E4%BD%A0%E5%A5%BD/</loc>
   </url>
   <url>
     <loc>https://monicaxiux.github.io/potato/zh-tw/</loc>
@@ -193,6 +199,9 @@
     <loc>https://monicaxiux.github.io/potato/zh-tw/posts/page/2/</loc>
   </url>
   <url>
+    <loc>https://monicaxiux.github.io/potato/zh-tw/posts/page/3/</loc>
+  </url>
+  <url>
     <loc>https://monicaxiux.github.io/potato/zh-tw/posts/rescue-a-blog-without-source/</loc>
   </url>
   <url>
@@ -251,5 +260,8 @@
   </url>
   <url>
     <loc>https://monicaxiux.github.io/potato/zh-tw/posts/tag/%E9%9A%B1%E7%A7%81/</loc>
+  </url>
+  <url>
+    <loc>https://monicaxiux.github.io/potato/zh-tw/posts/%E4%BD%A0%E5%A5%BD/</loc>
   </url>
 </urlset>
