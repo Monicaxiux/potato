@@ -73,27 +73,6 @@
     <loc>https://monicaxiux.github.io/potato/posts/canvas-splash-and-selftest/</loc>
   </url>
   <url>
-    <loc>https://monicaxiux.github.io/potato/posts/category/</loc>
-  </url>
-  <url>
-    <loc>https://monicaxiux.github.io/potato/posts/category/ai-%E5%AE%9E%E8%B7%B5/</loc>
-  </url>
-  <url>
-    <loc>https://monicaxiux.github.io/potato/posts/category/ai-%E5%AE%9E%E8%B7%B5/page/2/</loc>
-  </url>
-  <url>
-    <loc>https://monicaxiux.github.io/potato/posts/category/ai-%E6%96%B0%E9%97%BB/</loc>
-  </url>
-  <url>
-    <loc>https://monicaxiux.github.io/potato/posts/category/ai-%E6%96%B0%E9%97%BB/page/2/</loc>
-  </url>
-  <url>
-    <loc>https://monicaxiux.github.io/potato/posts/category/%E5%89%8D%E7%AB%AF/</loc>
-  </url>
-  <url>
-    <loc>https://monicaxiux.github.io/potato/posts/category/%E6%8A%98%E8%85%BE/</loc>
-  </url>
-  <url>
     <loc>https://monicaxiux.github.io/potato/posts/hexo-8-anzhiyu-notes/</loc>
   </url>
   <url>
@@ -116,6 +95,18 @@
   </url>
   <url>
     <loc>https://monicaxiux.github.io/potato/posts/tag/agent/</loc>
+  </url>
+  <url>
+    <loc>https://monicaxiux.github.io/potato/posts/tag/ai-%E5%AE%9E%E8%B7%B5/</loc>
+  </url>
+  <url>
+    <loc>https://monicaxiux.github.io/potato/posts/tag/ai-%E5%AE%9E%E8%B7%B5/page/2/</loc>
+  </url>
+  <url>
+    <loc>https://monicaxiux.github.io/potato/posts/tag/ai-%E6%96%B0%E9%97%BB/</loc>
+  </url>
+  <url>
+    <loc>https://monicaxiux.github.io/potato/posts/tag/ai-%E6%96%B0%E9%97%BB/page/2/</loc>
   </url>
   <url>
     <loc>https://monicaxiux.github.io/potato/posts/tag/ai-%E7%BC%96%E7%A8%8B/</loc>
@@ -181,6 +172,9 @@
     <loc>https://monicaxiux.github.io/potato/posts/tag/%E5%BC%80%E6%BA%90/</loc>
   </url>
   <url>
+    <loc>https://monicaxiux.github.io/potato/posts/tag/%E6%8A%98%E8%85%BE/</loc>
+  </url>
+  <url>
     <loc>https://monicaxiux.github.io/potato/posts/tag/%E6%8F%90%E7%A4%BA%E8%AF%8D/</loc>
   </url>
   <url>
@@ -224,9 +218,6 @@
   </url>
   <url>
     <loc>https://monicaxiux.github.io/potato/posts/tag/%E9%9A%90%E7%A7%81/</loc>
-  </url>
-  <url>
-    <loc>https://monicaxiux.github.io/potato/posts/%E6%B5%8B%E8%AF%95/</loc>
   </url>
   <url>
     <loc>https://monicaxiux.github.io/potato/zh-tw/</loc>
@@ -301,27 +292,6 @@
     <loc>https://monicaxiux.github.io/potato/zh-tw/posts/canvas-splash-and-selftest/</loc>
   </url>
   <url>
-    <loc>https://monicaxiux.github.io/potato/zh-tw/posts/category/</loc>
-  </url>
-  <url>
-    <loc>https://monicaxiux.github.io/potato/zh-tw/posts/category/ai-%E5%AF%A6%E8%B8%90/</loc>
-  </url>
-  <url>
-    <loc>https://monicaxiux.github.io/potato/zh-tw/posts/category/ai-%E5%AF%A6%E8%B8%90/page/2/</loc>
-  </url>
-  <url>
-    <loc>https://monicaxiux.github.io/potato/zh-tw/posts/category/ai-%E6%96%B0%E8%81%9E/</loc>
-  </url>
-  <url>
-    <loc>https://monicaxiux.github.io/potato/zh-tw/posts/category/ai-%E6%96%B0%E8%81%9E/page/2/</loc>
-  </url>
-  <url>
-    <loc>https://monicaxiux.github.io/potato/zh-tw/posts/category/%E5%89%8D%E7%AB%AF/</loc>
-  </url>
-  <url>
-    <loc>https://monicaxiux.github.io/potato/zh-tw/posts/category/%E6%8A%98%E9%A8%B0/</loc>
-  </url>
-  <url>
     <loc>https://monicaxiux.github.io/potato/zh-tw/posts/hexo-8-anzhiyu-notes/</loc>
   </url>
   <url>
@@ -344,6 +314,18 @@
   </url>
   <url>
     <loc>https://monicaxiux.github.io/potato/zh-tw/posts/tag/agent/</loc>
+  </url>
+  <url>
+    <loc>https://monicaxiux.github.io/potato/zh-tw/posts/tag/ai-%E5%AF%A6%E8%B8%90/</loc>
+  </url>
+  <url>
+    <loc>https://monicaxiux.github.io/potato/zh-tw/posts/tag/ai-%E5%AF%A6%E8%B8%90/page/2/</loc>
+  </url>
+  <url>
+    <loc>https://monicaxiux.github.io/potato/zh-tw/posts/tag/ai-%E6%96%B0%E8%81%9E/</loc>
+  </url>
+  <url>
+    <loc>https://monicaxiux.github.io/potato/zh-tw/posts/tag/ai-%E6%96%B0%E8%81%9E/page/2/</loc>
   </url>
   <url>
     <loc>https://monicaxiux.github.io/potato/zh-tw/posts/tag/ai-%E7%A8%8B%E5%BC%8F%E8%A8%AD%E8%A8%88/</loc>
@@ -400,6 +382,9 @@
     <loc>https://monicaxiux.github.io/potato/zh-tw/posts/tag/%E5%AE%89%E5%85%A8%E5%B0%8D%E9%BD%8A/</loc>
   </url>
   <url>
+    <loc>https://monicaxiux.github.io/potato/zh-tw/posts/tag/%E6%8A%98%E9%A8%B0/</loc>
+  </url>
+  <url>
     <loc>https://monicaxiux.github.io/potato/zh-tw/posts/tag/%E6%8F%90%E7%A4%BA%E8%A9%9E/</loc>
   </url>
   <url>
@@ -452,8 +437,5 @@
   </url>
   <url>
     <loc>https://monicaxiux.github.io/potato/zh-tw/posts/tag/%E9%9A%B1%E7%A7%81/</loc>
-  </url>
-  <url>
-    <loc>https://monicaxiux.github.io/potato/zh-tw/posts/%E6%B5%8B%E8%AF%95/</loc>
   </url>
 </urlset>
