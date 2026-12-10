@@ -47,6 +47,21 @@ if (grouped) {
 const shuffle = limit !== undefined && batches.length > 1
 ---
 
+{variant === 'latest' && (
+  <div class='my-8 flex items-baseline justify-between gap-4'>
+    <div class='text-xl font-medium'>{t('blog.latest')}</div>
+    {shuffle && (
+      <button
+        type='button'
+        data-shuffle-next
+        class='shrink-0 text-sm text-muted transition-colors hover:text-accent dark:text-faint dark:hover:text-accent-dark'
+      >
+        {t('blog.shuffle')}
+      </button>
+    )}
+  </div>
+)}
+
 {batches.length === 0 && pinned.length === 0 ? (
   <p class='text-muted dark:text-muted-dark'>{t('home.empty')}</p>
 ) : grouped ? (
@@ -95,15 +110,6 @@ const shuffle = limit !== undefined && batches.length > 1
         ))}
       </div>
     ))}
-    {shuffle && (
-      <button
-        type='button'
-        data-shuffle-next
-        class='mt-2 w-fit text-sm text-muted transition-colors hover:text-accent dark:text-faint dark:hover:text-accent-dark'
-      >
-        {t('blog.shuffle')}
-      </button>
-    )}
   </div>
 )}
 
