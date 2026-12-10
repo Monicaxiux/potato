@@ -90,16 +90,19 @@ const formatDate = (date: Date) => {
 </dialog>
 
 <style is:inline>
-  /* 进入摄影页后整页不可选、不可拖。ponytail: 挡不住截图和开发者工具另存。 */
-  html:has(#photo-grid) {
+  /* 不要在 html 上写 user-select:none。Safari 会把点击画成整栏系统蓝框，清 Selection 也去不掉。
+     复制靠下面的事件拦住。ponytail: 挡不住截图和开发者工具另存。 */
+  #photo-grid img,
+  #photo-viewer img {
     -webkit-user-select: none;
     user-select: none;
+    -webkit-user-drag: none;
     -webkit-touch-callout: none;
   }
 
-  #photo-grid img,
-  #photo-viewer img {
-    -webkit-user-drag: none;
+  html:has(#photo-grid):is(:focus, :focus-visible),
+  html:has(#photo-grid) :is(body, [data-tab-track], [data-tab-pane], main):is(:focus, :focus-visible) {
+    outline: none;
   }
 
   #photo-viewer {
@@ -316,15 +319,27 @@ const formatDate = (date: Date) => {
     })
 
     const onPhotoPage = () => !!document.querySelector('#photo-grid')
-    const clearPhotoSelection = () => {
+    // Safari 在 pointerup 之后才把蓝框画上，并且会把焦点还给打开大图的按钮。当帧清一次不够。
+    const wipePhotoChrome = () => {
       if (!onPhotoPage()) return
       window.getSelection()?.removeAllRanges()
+      const active = document.activeElement
+      if (
+        active instanceof HTMLElement &&
+        active !== document.body &&
+        !active.closest('a, input, textarea, select')
+      ) {
+        active.blur()
+      }
     }
-    // 关掉大图时，点按会落回页面并拉出一块选区：说明末尾的字还浮在上面，系统蓝框包住整栏。
+    const clearPhotoSelectionSoon = () => {
+      wipePhotoChrome()
+      requestAnimationFrame(wipePhotoChrome)
+      setTimeout(wipePhotoChrome, 0)
+    }
     const blockPageCopy = (event: Event) => {
       if (!onPhotoPage()) return
       event.preventDefault()
-      if (event.type === 'selectstart') clearPhotoSelection()
     }
     document.addEventListener('close', (event) => {
       if (!(event.target instanceof HTMLDialogElement) || event.target.id !== 'photo-viewer') return
@@ -334,16 +349,23 @@ const formatDate = (date: Date) => {
         const node = event.target.querySelector(`#${id}`)
         if (node) node.textContent = ''
       }
-      clearPhotoSelection()
+      clearPhotoSelectionSoon()
     }, true)
 
     // 客户端路由离开摄影页后网格没了，这些监听自动失效，其它页面仍可复制。
+    // 导航链接不拦截 pointerdown，否则 Safari 点不开。照片按钮取消默认行为后 click 仍会触发。
+    document.addEventListener('pointerdown', (event) => {
+      if (!onPhotoPage()) return
+      const target = event.target
+      if (!(target instanceof Element) || target.closest('a, input, textarea, select, label')) return
+      event.preventDefault()
+    }, true)
     document.addEventListener('copy', blockPageCopy)
     document.addEventListener('cut', blockPageCopy)
     document.addEventListener('dragstart', blockPageCopy)
     document.addEventListener('contextmenu', blockPageCopy)
     document.addEventListener('selectstart', blockPageCopy)
-    document.addEventListener('pointerup', clearPhotoSelection, true)
+    document.addEventListener('pointerup', clearPhotoSelectionSoon, true)
   }
 
   // 滚入动画：脚本可用时才隐藏，脚本挂了内容也照常显示。
