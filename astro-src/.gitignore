@@ -24,3 +24,4 @@ pnpm-debug.log*
 .idea/
 src/content/blog/zh-tw/
 src/content/pages/zh-tw/
+src/content/photos/zh-tw/
