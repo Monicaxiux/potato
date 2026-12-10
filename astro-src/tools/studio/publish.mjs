@@ -223,7 +223,21 @@ async function ship(dir, git, posts, message, checkBuild) {
   await git(['-c', 'user.name=破忒头', '-c', 'user.email=1336472689@qq.com', 'commit', '-m', message])
   const commit = await git(['rev-parse', 'HEAD'])
   await run(dir, 'git', ['push', 'origin', 'HEAD:refs/heads/main'], '推送至 main')
+  await syncCheckout(commit)
   return commit
+}
+
+// 发布在临时 worktree 里完成，本机检出仍停在旧提交，根目录镜像和本机工作台样式会跟着旧下去。
+// 推成功后把检出快进到同一提交；失败只提示，不影响已经完成的发布。
+async function syncCheckout(commit) {
+  try {
+    // 只在 main 上同步：别的分支是用户自己的活儿，不去动它。
+    if (await repoGit(['rev-parse', '--abbrev-ref', 'HEAD']) !== 'main') return
+    if (await repoGit(['rev-parse', 'HEAD']) === commit) return
+    await repoGit(['merge', '--ff-only', '--quiet', commit])
+  } catch (error) {
+    console.warn('已发布，但本机检出未能同步到最新提交：', error.message)
+  }
 }
 
 export async function publish(article) {

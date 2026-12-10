@@ -29,6 +29,8 @@ try {
   await assert.rejects(publish({ ...article, slug: '../bad' }), { status: 400 })
   const result = await publish(article)
   assert.equal(result.commit, git(origin, 'rev-parse', 'main'))
+  // 本地检出必须跟到刚发布的提交，否则本机镜像和样式会停在旧版本。
+  assert.equal(git(repo, 'rev-parse', 'HEAD'), result.commit)
   assert.equal(result.url, 'https://monicaxiux.github.io/potato/posts/studio-%E5%8F%91%E5%B8%83%E8%87%AA%E6%B5%8B/')
   assert.match(git(origin, 'show', 'main:posts/studio-发布自测/index.html'), /写作与测试/)
   assert.match(git(origin, 'show', 'main:zh-tw/posts/studio-发布自测/index.html'), /寫作與測試/)
@@ -75,7 +77,27 @@ try {
   const offlinePosts = await listPosts()
   assert.ok(offlinePosts.length > 0)
   assert.equal(offlinePosts.some(post => post.path === selected.path), false)
-  console.log('通过：分类和标签的新建与删除、同名自动网址、文章发布删除和工作区隔离')
+
+  // 本地落后一个提交时，发布后应自动快进，不留陈旧检出。
+  git(repo, 'remote', 'set-url', 'origin', origin)
+  git(repo, 'reset', '--quiet', '--hard', 'HEAD~1')
+  // reset --hard 会清掉上面暂存的改动，重新造一份，确保快进不会碾过用户的未提交修改。
+  await writeFile(join(repo, 'README.md'), 'private, staged user changes')
+  git(repo, 'add', 'README.md')
+  const behind = await publish({ ...article, title: '发布自测 落后', slug: 'studio-落后同步', body: '落后同步正文' })
+  assert.equal(git(origin, 'rev-parse', 'main'), behind.commit)
+  assert.equal(git(repo, 'rev-parse', 'HEAD'), behind.commit)
+  assert.equal(git(repo, 'status', '--porcelain'), before)
+
+  // 在别的分支上发文时不动用户的分支，避免把发布提交合进他正在写的东西。
+  git(repo, 'checkout', '--quiet', '-b', 'scratch')
+  const savedHead = git(repo, 'rev-parse', 'HEAD')
+  const side = await publish({ ...article, title: '发布自测 分支', slug: 'studio-分支隔离', body: '分支隔离正文' })
+  assert.equal(git(origin, 'rev-parse', 'main'), side.commit)
+  assert.equal(git(repo, 'rev-parse', 'HEAD'), savedHead)
+  assert.equal(git(repo, 'rev-parse', '--abbrev-ref', 'HEAD'), 'scratch')
+  git(repo, 'checkout', '--quiet', 'main')
+  console.log('通过：分类和标签的新建与删除、同名自动网址、文章发布删除、工作区隔离、本地同步和分支隔离')
 } finally {
   await rm(temp, { recursive: true, force: true })
 }
