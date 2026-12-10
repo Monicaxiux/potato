@@ -4,7 +4,8 @@
     "home": "ホーム",
     "blog": "アーカイブ",
     "archive": "アーカイブ",
-    "tags": "タグ"
+    "tags": "タグ",
+    "photography": "写真"
   },
   "home": {
     "empty": "記事はまだありません。"
@@ -43,5 +44,9 @@
     "designedBy": "{author} がデザイン",
     "poweredBy": "{theme} で構築",
     "rss": "{rss}で購読"
+  },
+  "photography": {
+    "title": "写真",
+    "description": "撮った写真を新しい順に。"
   }
 }

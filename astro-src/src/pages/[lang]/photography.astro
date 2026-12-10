@@ -1,0 +1,88 @@
+---
+import { Image } from 'astro:assets'
+import { localePaths, useTranslations } from '../../i18n'
+import Layout from '../../layouts/Layout.astro'
+import { getPhotos, pageLocale } from '../../lib/content'
+
+export function getStaticPaths() {
+  return localePaths()
+}
+
+const lang = pageLocale(Astro.currentLocale, Astro.params.lang)
+const t = useTranslations(lang)
+const photos = await getPhotos(lang)
+
+// 拍摄时间是本地时间，不能用 UTC 取值，否则凌晨拍的照片会显示成前一天。
+const formatDate = (date: Date) => {
+  const pad = (value: number) => String(value).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+}
+---
+
+<Layout title={t('photography.title')} description={t('photography.description')}>
+  <h1 class="mb-8 text-2xl font-semibold">{t('photography.title')}</h1>
+  {photos.length === 0 ? (
+    <p class="text-muted dark:text-muted-dark">{t('home.empty')}</p>
+  ) : (
+    <div class="grid grid-cols-1 gap-10 sm:grid-cols-2">
+      {photos.map((photo) => (
+        <figure class="m-0 flex flex-col gap-3">
+          <a
+            href={photo.data.photo.src}
+            data-photo-link
+            class="block overflow-hidden rounded-sm bg-line/40 dark:bg-line-dark/40"
+          >
+            <Image
+              src={photo.data.photo}
+              alt={photo.data.title}
+              widths={[480, 720, 960]}
+              sizes="(max-width: 640px) 100vw, 50vw"
+              loading="lazy"
+              class="h-auto w-full"
+            />
+          </a>
+          <figcaption class="flex flex-col gap-1">
+            <div class="flex items-baseline justify-between gap-3">
+              <span class="text-base">{photo.data.title}</span>
+              <time
+                datetime={formatDate(photo.data.takenAt)}
+                class="shrink-0 text-sm text-muted dark:text-faint"
+              >
+                {formatDate(photo.data.takenAt)}
+              </time>
+            </div>
+            {photo.data.description && (
+              <p class="m-0 text-sm text-muted dark:text-muted-soft">
+                {photo.data.description}
+              </p>
+            )}
+          </figcaption>
+        </figure>
+      ))}
+    </div>
+  )}
+</Layout>
+
+<script>
+  // 摄影页不是文章正文，图片查看器默认只认 .prose，这里单独接一次。
+  document.addEventListener('click', (event) => {
+    const link = event.target instanceof Element ? event.target.closest('[data-photo-link]') : null
+    const image = link?.querySelector('img')
+    const dialog = document.querySelector('#image-viewer')
+    if (!(image instanceof HTMLImageElement) || !(dialog instanceof HTMLDialogElement)) return
+    event.preventDefault()
+    const viewer = dialog.querySelector('img')
+    if (!(viewer instanceof HTMLImageElement)) return
+    viewer.src = image.currentSrc || image.src
+    viewer.alt = image.alt
+    viewer.style.transform = ''
+    viewer.style.width = 'auto'
+    viewer.style.height = 'auto'
+    viewer.style.maxWidth = '92vw'
+    viewer.style.maxHeight = '92vh'
+    viewer.style.top = '50%'
+    viewer.style.left = '50%'
+    viewer.style.translate = '-50% -50%'
+    dialog.showModal()
+  })
+</script>

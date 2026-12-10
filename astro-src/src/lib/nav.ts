@@ -53,6 +53,15 @@ export async function navLinks(locale: Locale) {
         },
       ]
     }
+    if (item === 'photography') {
+      return [
+        {
+          href: getRelativeLocaleUrl(locale, 'photography'),
+          label: t('nav.photography'),
+          name: 'photography',
+        },
+      ]
+    }
     if (typeof item === 'string') {
       const page = pages.find((entry) => entrySlug(entry.id) === item)
       if (!page) return []

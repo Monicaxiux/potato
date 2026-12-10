@@ -67,16 +67,19 @@ h1 { font-size: clamp(1.5rem, 4.8vw, 1.875rem); font-weight: 600; }
 #manage-terms { min-height: 44px; color: var(--accent); font-size: .875rem; }
 #manage-terms:hover { text-decoration: underline; text-underline-offset: 4px; }
 .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem 1rem; }
-.description-field { grid-column: 1 / -1; }
+.field-block { grid-column: 1 / -1; }
 .fields input, .fields textarea { width: 100%; border: 1px solid var(--line); border-radius: .35rem; padding: .45rem .65rem; margin-top: .28rem; background: color-mix(in srgb, var(--page) 55%, transparent); }
 .fields textarea { display: block; resize: vertical; }
 input::placeholder, textarea::placeholder { color: var(--muted); }
 .delivery { flex-wrap: wrap; justify-content: space-between; gap: .65rem; border-top: 1px solid var(--line); padding-top: 1rem; }
 .destination { color: var(--muted); font-size: .875rem; }
-#publish { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 44px; border: 1px solid currentColor; border-radius: .45rem; padding-inline: .85rem; color: var(--accent); }
-#publish:hover:enabled { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+#publish, #open-photo, #publish-photo { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 44px; border: 1px solid currentColor; border-radius: .45rem; padding-inline: .85rem; color: var(--accent); }
+#publish:hover:enabled, #open-photo:hover:enabled, #publish-photo:hover:enabled { background: color-mix(in srgb, var(--accent) 10%, transparent); }
 #result { flex-basis: 100%; font-size: .875rem; white-space: pre-wrap; overflow-wrap: anywhere; }
-#result a, #manager-status a, #term-manager-status a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+#result a, #manager-status a, #term-manager-status a, #photo-status a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+#photo-preview { margin: 0; }
+#photo-preview img { display: block; width: 100%; height: auto; max-height: 46vh; object-fit: contain; border: 1px solid var(--line); border-radius: .45rem; }
+#photo-note, #photo-status { color: var(--muted); font-size: .875rem; }
 @media (max-width: 540px) {
   .nav { margin-bottom: 1.7rem; }
   .fields { grid-template-columns: 1fr; gap: .7rem; }

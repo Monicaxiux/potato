@@ -35,6 +35,7 @@ const post = 'astro-src/src/content/blog/zh/已有文章.md'
 const sha = 'b'.repeat(40)
 const seed = [{title:'已有文章',date:'2026-12-10',path:post,blob:sha,tags:['Astro']}]
 let commitParents
+let pendingBlob
 let pendingTree
 let switched
 globalThis.fetch = async (url, options) => {
@@ -49,6 +50,10 @@ globalThis.fetch = async (url, options) => {
   if (target.pathname === '/graphql') {
     assert.ok(body.query.includes(head + ':' + post))
     return Response.json({ data: { repository: { p0: { oid: sha, text: '---\ntitle: 已有文章\ntags: [Astro]\npubDate: 2026-12-10\n---\n正文' } } } })
+  }
+  if (target.pathname.endsWith('/git/blobs')) {
+    pendingBlob = body
+    return Response.json({ sha: 'd'.repeat(40) })
   }
   if (target.pathname.endsWith('/git/trees')) {
     pendingTree = body.tree
@@ -105,4 +110,20 @@ assert.deepEqual(commitParents, [head])
 assert.equal(pendingTree[0].path, 'astro-src/src/content/blog/zh/新文章.md')
 assert.equal(switched.force, false)
 assert.equal((await request('/api/delete', { path: post, blob: 'c'.repeat(40) })).status, 409)
-console.log('通过：签名登录校验、预览、文章列表、限定仓库的发布和防止覆盖新提交')
+// 照片：二进制走 blob，元信息走 Markdown，同一次提交。
+const pixel = 'data:image/jpeg;base64,' + Buffer.from('fake-jpeg-bytes').toString('base64')
+await assert.rejects(runMutation('photograph', { title: '无图', takenAt: '2024-05-10T14:42' }, 'test-only'), { status: 400 })
+await assert.rejects(runMutation('photograph', { title: '时间坏了', takenAt: '2024-99-99', dataUrl: pixel }, 'test-only'), { status: 400 })
+const shot = await runMutation('photograph', {
+  title: '海边', description: '看海', takenAt: '2024-05-10T14:42', dataUrl: pixel,
+}, 'test-only')
+assert.equal(pendingBlob.encoding, 'base64')
+assert.equal(pendingBlob.content, Buffer.from('fake-jpeg-bytes').toString('base64'))
+const photoEntry = pendingTree.find(entry => entry.path.startsWith('astro-src/src/content/photos/zh/'))
+const assetEntry = pendingTree.find(entry => entry.path.startsWith('astro-src/src/assets/photos/'))
+assert.ok(photoEntry && assetEntry, '照片与图片都要进同一次提交')
+assert.equal(assetEntry.sha, 'd'.repeat(40))
+assert.match(photoEntry.content, /takenAt: 2024-05-10T14:42/)
+assert.match(photoEntry.content, /photo: "\.\.\/\.\.\/\.\.\/assets\/photos\/海边\.jpg"/)
+assert.equal(shot.commit, 'c'.repeat(40))
+console.log('通过：签名登录校验、预览、文章列表、限定仓库的发布、照片发布和防止覆盖新提交')

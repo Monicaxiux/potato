@@ -4,7 +4,8 @@
     "home": "Home",
     "blog": "Archive",
     "archive": "Archive",
-    "tags": "Tags"
+    "tags": "Tags",
+    "photography": "Photography"
   },
   "home": {
     "empty": "No posts yet."
@@ -48,5 +49,9 @@
     "rss": "Subscribe via {rss}",
     "clock": "Current time",
     "quote": "Today's line"
+  },
+  "photography": {
+    "title": "Photography",
+    "description": "Things I photographed, newest first."
   }
 }

@@ -15,7 +15,7 @@ try {
   git(temp, 'clone', '--bare', '--single-branch', '--branch', 'main', root, origin)
   git(temp, 'clone', origin, repo)
   process.env.STUDIO_REPO = repo
-  const { publish, listPosts, deletePost, createTerm, deleteTerm, listTerms } = await import('./publish.mjs')
+  const { publish, publishPhoto, listPosts, deletePost, createTerm, deleteTerm, listTerms } = await import('./publish.mjs')
   await writeFile(join(repo, 'README.md'), 'private, staged user changes')
   git(repo, 'add', 'README.md')
   const before = git(repo, 'status', '--porcelain')
@@ -91,6 +91,19 @@ try {
   assert.equal(git(repo, 'rev-parse', 'HEAD'), behind.commit)
   assert.equal(git(repo, 'status', '--porcelain'), before)
 
+  // 照片：图片进 assets，元信息进 content/photos，本地时间不被换算。
+  const pixel = 'data:image/jpeg;base64,' + Buffer.from('fake-jpeg-bytes').toString('base64')
+  await assert.rejects(publishPhoto({ title: '无图', takenAt: '2024-05-10T14:42' }), { status: 400 })
+  await assert.rejects(publishPhoto({ title: '时间坏了', takenAt: '2024-99-99', dataUrl: pixel }), { status: 400 })
+  const shot = await publishPhoto({ title: '海边日落', description: '看海', takenAt: '2024-05-10T23:30', dataUrl: pixel })
+  const shotPath = shot.path
+  assert.match(shotPath, /^astro-src\/src\/content\/photos\/zh\//)
+  assert.equal(git(origin, 'show', 'main:' + shotPath).includes('takenAt: 2024-05-10T23:30'), true)
+  assert.match(git(origin, 'show', 'main:' + shotPath), /photo: "\.\.\/\.\.\/\.\.\/assets\/photos\/[^"]+\.jpg"/)
+  // git 默认会把中文路径转义加引号，关掉才能按后缀判断。
+  const assetList = git(origin, '-c', 'core.quotepath=false', 'ls-tree', '-r', '--name-only', 'main', 'astro-src/src/assets/photos/')
+  assert.ok(assetList.split('\n').some(name => name.endsWith('.jpg')), '照片文件应已提交')
+
   // 在别的分支上发文时不动用户的分支，避免把发布提交合进他正在写的东西。
   git(repo, 'checkout', '--quiet', '-b', 'scratch')
   const savedHead = git(repo, 'rev-parse', 'HEAD')
@@ -99,7 +112,7 @@ try {
   assert.equal(git(repo, 'rev-parse', 'HEAD'), savedHead)
   assert.equal(git(repo, 'rev-parse', '--abbrev-ref', 'HEAD'), 'scratch')
   git(repo, 'checkout', '--quiet', 'main')
-  console.log('通过：标签新建与删除、同名自动网址、文章发布删除、工作区隔离、本地同步和分支隔离')
+  console.log('通过：标签新建与删除、照片发布、同名自动网址、文章发布删除、工作区隔离、本地同步和分支隔离')
 } finally {
   await rm(temp, { recursive: true, force: true })
 }

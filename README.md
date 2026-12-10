@@ -10,6 +10,8 @@ Astro 7 + Tailwind 4 博客，简体/繁體双语，GitHub Pages 发布。线上
 astro-src/                 Astro 源码（唯一真源）
   src/content/blog/zh      文章，简体，唯一真源
   src/content/pages/zh     关于等独立页面
+  src/content/photos/zh    照片的描述与拍摄时间
+  src/assets/photos        照片原图，构建时由 Astro 优化
   src/content/blog/zh-tw   构建前由 OpenCC 生成，不提交
   src/assets/fonts         字体（Excalifont 拉丁、小赖体中文）
   tools/                   构建、转换、发布脚本
@@ -24,7 +26,7 @@ astro-src/                 Astro 源码（唯一真源）
 
 ## 写作
 
-三个入口，同一套界面和交互：
+四个入口，同一套界面和交互：
 
 | 入口 | 说明 |
 | --- | --- |
@@ -54,7 +56,18 @@ tags: ["Astro", "折腾"]
 ---
 ```
 
-文章只用标签归并，没有分类这一层；每篇至少一个标签，缺失时构建会直接失败。繁體不用手写：`dev` 与 `build` 都会先用 OpenCC 机械转换简体内容到 `zh-tw/`（已忽略，不提交），代码块与行内代码保持原样。
+文章只用标签归并，没有分类这一层；每篇至少一个标签，缺失时构建会直接失败。摘要不用手填，发布时自动取正文第一段并去掉 Markdown 标记，截到 80 字。
+
+繁體不用手写：`dev` 与 `build` 都会先用 OpenCC 机械转换简体内容到 `zh-tw/`（已忽略，不提交），代码块与行内代码保持原样。
+
+### 照片
+
+站点有独立的[摄影页](https://monicaxiux.github.io/potato/photography/)，每张照片有标题、描述和拍摄时间。照片走两处：
+
+- 原图放 `astro-src/src/assets/photos/`，构建时由 Astro 转成多种尺寸的 WebP，文件名带内容哈希。
+- 描述、拍摄时间放 `astro-src/src/content/photos/zh/<slug>.md`，`photo` 指向上面的原图。
+
+工作台上点「发布照片」，选图后会在浏览器里压到长边 1600px 的 JPEG 再上传，手机原图也能直接发。云端走队列时同样先压缩，压完才进 D1 的载荷。
 
 ## 发布
 

@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { markdownToHtml } from 'satteri'
-import { createTerm, deletePost, deleteTerm, fetchMain, listPosts, listTerms, publish } from './publish.mjs'
+import { createTerm, deletePost, deleteTerm, fetchMain, listPosts, listTerms, publish, publishPhoto } from './publish.mjs'
 
 const port = Number(process.env.STUDIO_PORT || 4783)
 const host = `127.0.0.1:${port}`
@@ -52,7 +52,7 @@ async function readJson(req) {
   let size = 0
   for await (const chunk of req) {
     size += chunk.length
-    if (size > 2 * 1024 * 1024) fail(413, '文章超过 2 MB，请缩短正文或使用图片链接。')
+    if (size > 6 * 1024 * 1024) fail(413, '内容超过 6 MB，请压缩图片或缩短正文。')
     chunks.push(chunk)
   }
   try {
@@ -87,7 +87,7 @@ createServer(async (req, res) => {
       const posts = await listPosts()
       return res.end(JSON.stringify({ posts, terms: await listTerms(posts) }))
     }
-    const actions = { '/api/publish': publish, '/api/delete': deletePost, '/api/create-term': createTerm, '/api/delete-term': deleteTerm }
+    const actions = { '/api/publish': publish, '/api/photograph': publishPhoto, '/api/delete': deletePost, '/api/create-term': createTerm, '/api/delete-term': deleteTerm }
     if (path !== '/api/preview' && !Object.hasOwn(actions, path)) fail(404, '页面不存在。')
     if (req.method !== 'POST') fail(405, '此操作需要 POST 请求。')
     if (req.headers.origin !== `http://${host}`) fail(403, '请从本机工作台操作。')

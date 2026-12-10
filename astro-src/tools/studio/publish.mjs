@@ -9,6 +9,8 @@ import { parseDocument } from 'yaml'
 const exec = promisify(execFile)
 const repository = process.env.STUDIO_REPO || fileURLToPath(new URL('../../../', import.meta.url))
 const postsDir = 'astro-src/src/content/blog/zh/'
+const photosDir = 'astro-src/src/content/photos/zh/'
+const photoAssetsDir = 'astro-src/src/assets/photos/'
 const remoteMain = 'refs/remotes/origin/main'
 const bun = process.versions.bun ? process.execPath : 'bun'
 const env = {
@@ -33,9 +35,21 @@ async function run(cwd, program, args, label = 'Git 操作') {
   }
 }
 
+// 摘要不再手填：取正文第一段纯文本，去掉 Markdown 标记后截断。
+function summarize(body) {
+  const paragraph = body.split(/\n\s*\n/).map(line => line.trim()).find(line => line && !/^[#>`\-*|!\[]/.test(line)) || body.trim()
+  const text = paragraph
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/[*_~`#>]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+  return [...text].slice(0, 80).join('')
+}
+
 function articleFields(article) {
-  const { title, body, slug = '', tags = [], date = '', description = '' } = article || {}
-  if (![title, body, slug, date, description].every(v => typeof v === 'string') ||
+  const { title, body, slug = '', tags = [], date = '', description } = article || {}
+  if (![title, body, slug, date].every(v => typeof v === 'string') ||
       !Array.isArray(tags) || tags.some(t => typeof t !== 'string')) fail('文章字段格式有误。')
   if (!title.trim() || !body.trim()) fail('请填写文章标题和正文。')
   const explicitSlug = slug.trim().normalize('NFC').toLowerCase()
@@ -55,7 +69,8 @@ function articleFields(article) {
     slug: explicitSlug || automaticSlug, explicitSlug, date,
     markdown(day) {
       const tagLines = '\n' + cleanTags.map(tag => '  - ' + JSON.stringify(tag)).join('\n')
-      return `---\ntitle: ${JSON.stringify(title.trim())}\ndescription: ${JSON.stringify(description.trim())}\npubDate: ${day}\ntags:${tagLines}\n---\n\n${body.trimEnd()}\n`
+      const summary = typeof description === 'string' && description.trim() ? description.trim() : summarize(body)
+      return `---\ntitle: ${JSON.stringify(title.trim())}\ndescription: ${JSON.stringify(summary)}\npubDate: ${day}\ntags:${tagLines}\n---\n\n${body.trimEnd()}\n`
     },
   }
 }
@@ -303,6 +318,47 @@ export async function deleteTerm(data) {
     await writeTerms(saved)
   }
   return { commit, terms: await listTerms() }
+}
+
+// 照片：二进制存 assets（交给 Astro 优化），元信息存 content/photos 的 Markdown。
+export async function publishPhoto(photo) {
+  const { title, description = '', takenAt = '', dataUrl = '', slug: rawSlug = '' } = photo || {}
+  if (![title, description, takenAt, dataUrl, rawSlug].every(value => typeof value === 'string')) fail('照片字段格式有误。')
+  if (!title.trim()) fail('请填写照片标题。')
+  const stamp = spreadTakenAt(takenAt)
+  const name = [...title.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '')]
+    .slice(0, 56).join('').replace(/-$/, '') || 'photo'
+  const match = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl)
+  if (!match) fail('请选择一张 JPEG、PNG 或 WebP 图片。')
+  const binary = Buffer.from(match[2], 'base64')
+  if (!binary.length) fail('图片内容为空，请重新选择。')
+  if (binary.length > 4 * 1024 * 1024) fail('图片超过 4 MB，请压缩后再上传。')
+  const extension = match[1] === 'jpeg' ? 'jpg' : match[1]
+
+  return withWorktree(async (dir, git) => {
+    const names = new Set((await readdir(join(dir, photosDir)).catch(() => [])).filter(file => /\.mdx?$/.test(file))
+      .map(file => file.replace(/\.mdx?$/, '').normalize('NFC').toLowerCase()))
+    let slug = name
+    for (let index = 2; names.has(slug); index += 1) slug = `${name}-${index}`
+    const assetPath = `${photoAssetsDir}${slug}.${extension}`
+    const photoPath = `${photosDir}${slug}.md`
+    await mkdir(join(dir, photoAssetsDir), { recursive: true })
+    await mkdir(join(dir, photosDir), { recursive: true })
+    await writeFile(join(dir, assetPath), binary)
+    await writeFile(join(dir, photoPath), `---\ntitle: ${JSON.stringify(title.trim())}\ndescription: ${JSON.stringify(description.trim())}\ntakenAt: ${stamp}\nphoto: "../../../assets/photos/${slug}.${extension}"\n---\n\n`)
+    const commit = await ship(dir, git, [photoPath, assetPath], `photo: ${title.trim()}`)
+    return { commit, path: photoPath }
+  })
+}
+
+// 拍摄时间接受 "YYYY-MM-DDTHH:mm" 或 "YYYY-MM-DD"。
+function spreadTakenAt(value) {
+  const trimmed = value.trim()
+  if (!/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/.test(trimmed)) fail('请填写有效的拍摄时间。')
+  const date = new Date(trimmed.length === 10 ? `${trimmed}T00:00` : trimmed)
+  if (Number.isNaN(date.valueOf())) fail('请填写有效的拍摄时间。')
+  // 保留原样的本地时间，不做时区换算。
+  return trimmed.length === 10 ? `${trimmed}T00:00` : trimmed
 }
 
 export async function deletePost(selection) {

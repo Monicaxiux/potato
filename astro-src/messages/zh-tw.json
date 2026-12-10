@@ -4,7 +4,8 @@
     "home": "首頁",
     "blog": "歸檔",
     "archive": "歸檔",
-    "tags": "標籤"
+    "tags": "標籤",
+    "photography": "攝影"
   },
   "home": {
     "empty": "還沒有文章。"
@@ -48,5 +49,9 @@
     "rss": "透過 {rss} 訂閱",
     "clock": "目前時間",
     "quote": "今日一句"
+  },
+  "photography": {
+    "title": "攝影",
+    "description": "拍下來的東西，按時間倒序。"
   }
 }

@@ -1,11 +1,13 @@
 import { Marked } from 'marked'
 import { parseDocument } from 'yaml'
 import { allowed } from './access.mjs'
-import { commitFiles, fail, postsDirectory, readHead, readSources, readTree } from './github.mjs'
+import { commitFiles, createBlob, fail, postsDirectory, readHead, readPaths, readSources, readTree } from './github.mjs'
 
 const markdown = new Marked({ gfm: true, renderer: { html: () => '' } })
 const blog = 'https://monicaxiux.github.io/potato/'
 const reserved = ['index', 'page', 'tag', 'category']
+const photosDirectory = 'astro-src/src/content/photos/zh/'
+const photoAssetsDirectory = 'astro-src/src/assets/photos/'
 const frontmatter = /^(?:\uFEFF)?---[ \t]*\r?\n([\s\S]*?)(?:^|\n)---[ \t]*(?:\r?\n|$)/
 const termKey = name => name.trim().toLocaleLowerCase().replace(/[\\/]+/g, '-').replace(/\s+/g, '-')
 let postsCache
@@ -72,9 +74,21 @@ async function listTerms(env, posts) {
   }))
 }
 
+// 摘要不再手填：取正文第一段纯文本，去掉 Markdown 标记后截断。
+function summarize(body) {
+  const paragraph = body.split(/\n\s*\n/).map(line => line.trim()).find(line => line && !/^[#>`\-*|!\[]/.test(line)) || body.trim()
+  const text = paragraph
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/[*_~`#>]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+  return [...text].slice(0, 80).join('')
+}
+
 function articleInput(data) {
-  const { title, body, description = '', tags = [] } = data ?? {}
-  if (![title, body, description].every(value => typeof value === 'string') || !title.trim() || !body.trim() || !Array.isArray(tags))
+  const { title, body, description, tags = [] } = data ?? {}
+  if (![title, body].every(value => typeof value === 'string') || !title.trim() || !body.trim() || !Array.isArray(tags))
     fail('请填写文章标题与正文。')
   const name = [...title.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '')]
     .slice(0, 56).join('').replace(/-$/, '')
@@ -83,7 +97,10 @@ function articleInput(data) {
   const tagsLine = '\n' + keywords.map(tag => '  - ' + JSON.stringify(tag)).join('\n')
   return {
     slug: reserved.includes(name) ? 'post-' + name : name || 'post',
-    markdown: date => `---\ntitle: ${JSON.stringify(title.trim())}\ndescription: ${JSON.stringify(description.trim())}\npubDate: ${date}\ntags:${tagsLine}\n---\n\n${body.trimEnd()}\n`,
+    markdown: date => {
+      const summary = typeof description === 'string' && description.trim() ? description.trim() : summarize(body)
+      return `---\ntitle: ${JSON.stringify(title.trim())}\ndescription: ${JSON.stringify(summary)}\npubDate: ${date}\ntags:${tagsLine}\n---\n\n${body.trimEnd()}\n`
+    },
     title: title.trim(),
   }
 }
@@ -143,8 +160,53 @@ async function removeTerm(data, token) {
   return { commit: await commitFiles(token, state, updates, `post: 删除标签 ${name}`) }
 }
 
+function takenAtValue(value) {
+  const trimmed = typeof value === 'string' ? value.trim() : ''
+  if (!/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/.test(trimmed)) fail('请填写有效的拍摄时间。')
+  const date = new Date(trimmed.length === 10 ? trimmed + 'T00:00' : trimmed)
+  if (Number.isNaN(date.valueOf())) fail('请填写有效的拍摄时间。')
+  // 保留原样的本地时间，不做时区换算。
+  return trimmed.length === 10 ? trimmed + 'T00:00' : trimmed
+}
+
+// 照片：二进制先建 blob，元信息写 Markdown，两者在同一次提交里。
+async function photograph(data, token) {
+  const { title, description = '', takenAt = '', dataUrl = '' } = data ?? {}
+  if (![title, description, takenAt, dataUrl].every(value => typeof value === 'string') || !title.trim())
+    fail('请填写照片标题，并选择一张图片。')
+  const stamp = takenAtValue(takenAt)
+  const match = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl)
+  if (!match) fail('请选择一张 JPEG、PNG 或 WebP 图片。')
+  const binary = match[2]
+  if (!binary) fail('图片内容为空，请重新选择。')
+  const extension = match[1] === 'jpeg' ? 'jpg' : match[1]
+  const base = [...title.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '')]
+    .slice(0, 56).join('').replace(/-$/, '') || 'photo'
+
+  const state = await currentPosts(token)
+  const paths = await readPaths(token, state.head)
+  const taken = new Set(paths.filter(path => path.startsWith(photosDirectory) && /\.mdx?$/.test(path))
+    .map(path => path.slice(photosDirectory.length).replace(/\.mdx?$/, '').normalize('NFC').toLowerCase()))
+  let slug = base
+  for (let number = 2; taken.has(slug); number += 1) slug = base + '-' + number
+
+  const assetPath = photoAssetsDirectory + slug + '.' + extension
+  const photoPath = photosDirectory + slug + '.md'
+  const blob = await createBlob(token, binary, 'base64')
+  const markdown = '---\ntitle: ' + JSON.stringify(title.trim()) +
+    '\ndescription: ' + JSON.stringify(description.trim()) +
+    '\ntakenAt: ' + stamp +
+    '\nphoto: "../../../assets/photos/' + slug + '.' + extension + '"\n---\n\n'
+  const commit = await commitFiles(token, state, [
+    { path: photoPath, mode: '100644', type: 'blob', content: markdown },
+    { path: assetPath, mode: '100644', type: 'blob', sha: blob },
+  ], 'photo: ' + title.trim())
+  return { commit, path: photoPath }
+}
+
 const mutations = {
   'publish': publishArticle,
+  'photograph': photograph,
   'delete': deleteArticle,
   'delete-term': removeTerm,
 }
@@ -172,6 +234,12 @@ async function createTerm(data, env, posts) {
 
 async function queue(action, data, env, posts) {
   if (action === 'publish') articleInput(data)
+  if (action === 'photograph') {
+    const { title, takenAt, dataUrl } = data ?? {}
+    if (typeof title !== 'string' || !title.trim()) fail('请填写照片标题。')
+    takenAtValue(takenAt)
+    if (!/^data:image\/(jpeg|png|webp);base64,/.test(typeof dataUrl === 'string' ? dataUrl : '')) fail('请选择一张图片。')
+  }
   if (action === 'delete') {
     const post = posts.find(item => item.path === data?.path && item.blob === data.blob)
     if (!post) fail('文章已更新或不存在，请刷新列表。', 409)

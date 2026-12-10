@@ -4,7 +4,8 @@
     "home": "首页",
     "blog": "归档",
     "archive": "归档",
-    "tags": "标签"
+    "tags": "标签",
+    "photography": "摄影"
   },
   "home": {
     "empty": "还没有文章。"
@@ -48,5 +49,9 @@
     "rss": "通过 {rss} 订阅",
     "clock": "当前时间",
     "quote": "今日一句"
+  },
+  "photography": {
+    "title": "摄影",
+    "description": "拍下来的东西，按时间倒序。"
   }
 }

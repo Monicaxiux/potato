@@ -84,6 +84,18 @@ export async function getPostsByTag(locale: Locale, slug: string) {
   )
 }
 
+export type PhotoEntry = CollectionEntry<'photos'>
+
+export async function getPhotos(locale: Locale) {
+  const photos = await getCollection(
+    'photos',
+    ({ id, data }) => inLocale(id, locale) && isPublished(data),
+  )
+  return photos.sort(
+    (a, b) => b.data.takenAt.valueOf() - a.data.takenAt.valueOf(),
+  )
+}
+
 export async function getCustomPages(locale: Locale) {
   const pages = await getCollection(
     'pages',

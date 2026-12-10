@@ -4,7 +4,8 @@
     "home": "홈",
     "blog": "아카이브",
     "archive": "아카이브",
-    "tags": "태그"
+    "tags": "태그",
+    "photography": "사진"
   },
   "home": {
     "empty": "아직 글이 없습니다."
@@ -43,5 +44,9 @@
     "designedBy": "{author} 디자인",
     "poweredBy": "{theme} 기반",
     "rss": "{rss}로 구독"
+  },
+  "photography": {
+    "title": "사진",
+    "description": "찍은 사진을 최신순으로."
   }
 }

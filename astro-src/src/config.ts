@@ -33,5 +33,5 @@ export const config = {
   } satisfies { perPage: number | 'all' },
   // Excalifont for Latin. Xiaolai, slightly larger, for other scripts.
   handwriting: true,
-  nav: ['home', 'archive', 'tags', 'about'],
+  nav: ['home', 'archive', 'tags', 'photography', 'about'],
 }

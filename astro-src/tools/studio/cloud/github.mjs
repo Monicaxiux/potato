@@ -41,6 +41,14 @@ export async function readTree(token, head) {
   return { head, baseTree: commit.tree.sha, entries }
 }
 
+// 照片这类内容不在 posts 目录，需要仓库里全部文件路径来判断重名。
+export async function readPaths(token, head) {
+  const tree = await readTree(token, head)
+  const result = await github(repository + '/git/trees/' + tree.baseTree + '?recursive=1', token)
+  if (result.truncated) fail('仓库文件列表不完整，操作已暂停。', 503)
+  return result.tree.filter(item => item.type === 'blob').map(item => item.path)
+}
+
 export async function readSources(token, tree, entries = tree.entries) {
   const sources = []
   for (let start = 0; start < entries.length; start += 40) {
@@ -58,6 +66,12 @@ export async function readSources(token, tree, entries = tree.entries) {
     }
   }
   return sources
+}
+
+// 图片这类二进制内容不能内联在 tree 里，要先建 blob 再引用它的 sha。
+export async function createBlob(token, content, encoding) {
+  const blob = await github(repository + '/git/blobs', token, 'POST', { content, encoding })
+  return blob.sha
 }
 
 export async function commitFiles(token, base, changes, message) {

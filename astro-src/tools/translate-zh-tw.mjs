@@ -57,5 +57,6 @@ function convertTree(kind) {
 
 let total = 0
 total += convertTree('blog')
+total += convertTree('photos')
 total += convertTree('pages')
 console.log(`converted ${total} files to zh-tw`)

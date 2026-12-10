@@ -1,7 +1,7 @@
 import { setupTerms } from './terms.js'
 
 const $ = (id) => document.getElementById(id)
-const fields = ['title', 'body', 'description']
+const fields = ['title', 'body']
 const draftKey = 'potato.studio.draft.v1'
 const body = $('body')
 const frame = $('preview-frame')
@@ -159,7 +159,7 @@ async function post(path, data) {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data),
   })
   if (!result.queued) return result
-  const status = path === '/api/publish' ? $('result') : path === '/api/delete' ? $('manager-status') : $('term-manager-status')
+  const status = path === '/api/publish' ? $('result') : path === '/api/photograph' ? $('photo-status') : path === '/api/delete' ? $('manager-status') : $('term-manager-status')
   const workflow = document.createElement('a')
   workflow.href = 'https://github.com/Monicaxiux/potato/actions/workflows/blog-pages.yml'
   workflow.target = '_blank'
@@ -376,4 +376,95 @@ document.addEventListener('visibilitychange', () => {
 $('close-manager').addEventListener('click', () => manager.close())
 manager.addEventListener('cancel', event => {
   if (deleting) event.preventDefault()
+})
+
+// 照片发布：先在浏览器里压到长边 1600px 的 JPEG，手机原图也能塞进请求体。
+const photoDialog = $('photo-publisher')
+let photoData = ''
+
+async function compressPhoto(file) {
+  const bitmap = await createImageBitmap(file)
+  const limit = 1600
+  const scale = Math.min(1, limit / Math.max(bitmap.width, bitmap.height))
+  const width = Math.max(1, Math.round(bitmap.width * scale))
+  const height = Math.max(1, Math.round(bitmap.height * scale))
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  const context = canvas.getContext('2d')
+  context.drawImage(bitmap, 0, 0, width, height)
+  bitmap.close?.()
+  return { dataUrl: canvas.toDataURL('image/jpeg', 0.82), width, height }
+}
+
+$('open-photo').addEventListener('click', () => {
+  photoDialog.showModal()
+  const now = new Date()
+  const pad = value => String(value).padStart(2, '0')
+  $('photo-taken').value = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`
+  $('photo-name').focus()
+})
+$('close-photo').addEventListener('click', () => photoDialog.close())
+photoDialog.addEventListener('cancel', () => {
+  photoData = ''
+})
+
+$('photo-file').addEventListener('change', async (event) => {
+  const file = event.target.files?.[0]
+  photoData = ''
+  const preview = $('photo-preview')
+  const image = preview.querySelector('img')
+  if (!file) {
+    preview.hidden = true
+    $('photo-note').textContent = '上传前会在浏览器里压到长边 1600px 的 JPEG。'
+    return
+  }
+  $('photo-note').textContent = '正在处理照片…'
+  try {
+    const result = await compressPhoto(file)
+    photoData = result.dataUrl
+    image.src = result.dataUrl
+    preview.hidden = false
+    const kb = Math.round((result.dataUrl.length * 0.75) / 1024)
+    $('photo-note').textContent = `已压到 ${result.width}×${result.height}，约 ${kb} KB。`
+  } catch {
+    $('photo-note').textContent = '这张图片读不出来，换一张 JPEG、PNG 或 WebP 试试。'
+    preview.hidden = true
+  }
+})
+
+$('publish-photo').addEventListener('click', async () => {
+  const status = $('photo-status')
+  const button = $('publish-photo')
+  if (!photoData) {
+    status.textContent = '请先选择一张照片。'
+    $('photo-file').focus()
+    return
+  }
+  if (!$('photo-name').value.trim()) {
+    status.textContent = '请给照片起个标题。'
+    $('photo-name').focus()
+    return
+  }
+  button.disabled = true
+  status.textContent = '正在上传并推送…'
+  try {
+    const result = await post('/api/photograph', {
+      title: $('photo-name').value,
+      description: $('photo-caption').value,
+      takenAt: $('photo-taken').value,
+      dataUrl: photoData,
+    })
+    status.textContent = '已发布。GitHub Pages 稍后更新。'
+    photoData = ''
+    $('photo-file').value = ''
+    $('photo-name').value = ''
+    $('photo-caption').value = ''
+    $('photo-preview').hidden = true
+    if (result?.commit) status.textContent = '已发布并推送。GitHub Pages 稍后更新。'
+  } catch (error) {
+    status.textContent = '发布失败。' + error.message
+  } finally {
+    button.disabled = false
+  }
 })

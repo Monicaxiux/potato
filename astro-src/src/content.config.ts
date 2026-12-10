@@ -6,7 +6,7 @@ const blog = defineCollection({
   loader: glob({ base: './src/content/blog', pattern: '**/*.{md,mdx}' }),
   schema: z.object({
     title: z.string(),
-    description: z.string(),
+    description: z.string().default(''),
     author: z.string().min(1).optional(),
     pubDate: z.coerce.date(),
     updatedDate: z.coerce.date().optional(),
@@ -15,6 +15,19 @@ const blog = defineCollection({
     pin: z.number().int().min(0).max(99).optional().default(0),
     tags: z.array(z.string().min(1)).min(1, '至少填写一个标签'),
   }),
+})
+
+const photos = defineCollection({
+  loader: glob({ base: './src/content/photos', pattern: '**/*.{md,mdx}' }),
+  schema: ({ image }) =>
+    z.object({
+      title: z.string().min(1),
+      description: z.string().default(''),
+      // 拍摄时间，精确到分钟即可。
+      takenAt: z.coerce.date(),
+      photo: image(),
+      draft: z.boolean().optional(),
+    }),
 })
 
 const pages = defineCollection({
@@ -27,4 +40,4 @@ const pages = defineCollection({
   }),
 })
 
-export const collections = { blog, pages }
+export const collections = { blog, photos, pages }
