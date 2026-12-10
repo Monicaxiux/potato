@@ -27,10 +27,11 @@ const formatDate = (date: Date) => {
     <div class="grid grid-cols-1 gap-10 sm:grid-cols-2">
       {photos.map((photo) => (
         <figure class="m-0 flex flex-col gap-3">
-          <a
-            href={photo.data.photo.src}
+          <button
+            type="button"
             data-photo-link
-            class="block overflow-hidden rounded-sm bg-line/40 dark:bg-line-dark/40"
+            aria-label={`放大查看：${photo.data.title}`}
+            class="block w-full cursor-zoom-in overflow-hidden rounded-sm border-0 bg-line/40 p-0 dark:bg-line-dark/40"
           >
             <Image
               src={photo.data.photo}
@@ -40,7 +41,7 @@ const formatDate = (date: Date) => {
               loading="lazy"
               class="h-auto w-full"
             />
-          </a>
+          </button>
           <figcaption class="flex flex-col gap-1">
             <div class="flex items-baseline justify-between gap-3">
               <span class="text-base">{photo.data.title}</span>
@@ -65,11 +66,13 @@ const formatDate = (date: Date) => {
 
 <script>
   // 摄影页不是文章正文，图片查看器默认只认 .prose，这里单独接一次。
+  // 用按钮而不是链接：<a href> 会被客户端路由接管，先尝试站内导航再回退整页跳转。
   document.addEventListener('click', (event) => {
-    const link = event.target instanceof Element ? event.target.closest('[data-photo-link]') : null
-    const image = link?.querySelector('img')
+    const button = event.target instanceof Element ? event.target.closest('[data-photo-link]') : null
+    if (!button) return
+    const image = button.querySelector('img')
     const dialog = document.querySelector('#image-viewer')
-    if (!(image instanceof HTMLImageElement) || !(dialog instanceof HTMLDialogElement)) return
+    if (!(image instanceof HTMLImageElement) || !(dialog instanceof HTMLDialogElement) || dialog.open) return
     event.preventDefault()
     const viewer = dialog.querySelector('img')
     if (!(viewer instanceof HTMLImageElement)) return
@@ -84,5 +87,14 @@ const formatDate = (date: Date) => {
     viewer.style.left = '50%'
     viewer.style.translate = '-50% -50%'
     dialog.showModal()
+  })
+
+  // 键盘：按钮再点一次也是打开，别让 Enter 变成什么都没发生。
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' && event.key !== ' ') return
+    const button = event.target instanceof Element ? event.target.closest('[data-photo-link]') : null
+    if (!button) return
+    event.preventDefault()
+    button.click()
   })
 </script>
