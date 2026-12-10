@@ -24,13 +24,17 @@ const formatDate = (date: Date) => {
   {photos.length === 0 ? (
     <p class="text-muted dark:text-muted-dark">{t('home.empty')}</p>
   ) : (
-    <div class="grid grid-cols-1 gap-10 sm:grid-cols-2">
-      {photos.map((photo) => (
-        <figure class="m-0 flex flex-col gap-3">
+    <div id="photo-grid" class="grid grid-cols-1 gap-10 sm:grid-cols-2">
+      {photos.map((photo, index) => (
+        <figure data-reveal class="m-0 flex flex-col gap-3">
           <button
             type="button"
             data-photo-link
+            data-title={photo.data.title}
+            data-date={formatDate(photo.data.takenAt)}
+            data-description={photo.data.description}
             aria-label={`放大查看：${photo.data.title}`}
+            style={{ '--reveal-delay': `${Math.min(index, 5) * 70}ms` }}
             class="block w-full cursor-zoom-in overflow-hidden rounded-sm border-0 bg-line/40 p-0 dark:bg-line-dark/40"
           >
             <Image
@@ -64,37 +68,251 @@ const formatDate = (date: Date) => {
   )}
 </Layout>
 
+<script is:inline>
+  // 行内执行，早于首屏绘制：只有确认能做动画时才隐藏卡片，脚本不可用时照片照常显示。
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches === false && 'IntersectionObserver' in window) {
+    document.documentElement.classList.add('reveal-on')
+  }
+</script>
+
+<dialog id="photo-viewer" closedby="any" aria-label={t('photography.title')}>
+  <button type="button" id="photo-viewer-close" aria-label={t('post.closeImage')}>×</button>
+  <figure>
+    <img alt="" />
+    <figcaption>
+      <div class="photo-viewer-head">
+        <span id="photo-viewer-title"></span>
+        <time id="photo-viewer-date"></time>
+      </div>
+      <p id="photo-viewer-description"></p>
+    </figcaption>
+  </figure>
+</dialog>
+
+<style is:inline>
+  /* 全站的 ::selection 是主题蓝，全选时内容列两侧会留下两条蓝色竖条。
+     摄影页没有可复制的内容，直接禁用选中；其他页面不受影响。 */
+  #photo-grid,
+  #photo-viewer {
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* 图注是说明文字，允许选中复制。 */
+  #photo-grid figcaption,
+  #photo-viewer figcaption {
+    user-select: text;
+    -webkit-user-select: text;
+  }
+
+  #photo-viewer {
+    margin: 0;
+    border: 0;
+    padding: 0;
+    background: transparent;
+  }
+
+  #photo-viewer[open] {
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    overflow: hidden;
+  }
+
+  #photo-viewer::backdrop {
+    background: rgb(0 0 0 / 0.86);
+    overscroll-behavior: contain;
+  }
+
+  #photo-viewer figure {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.9rem;
+    margin: 0;
+    padding: 3rem 1.25rem 1.5rem;
+    pointer-events: none;
+  }
+
+  #photo-viewer img {
+    max-width: min(92vw, 1200px);
+    max-height: 72vh;
+    width: auto;
+    height: auto;
+    border-radius: 0.75rem;
+    cursor: zoom-out;
+    pointer-events: auto;
+  }
+
+  #photo-viewer figcaption {
+    max-width: min(92vw, 1200px);
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    color: rgb(255 255 255 / 0.92);
+    text-align: left;
+    pointer-events: none;
+  }
+
+  .photo-viewer-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    font-size: 1rem;
+  }
+
+  #photo-viewer-date {
+    flex-shrink: 0;
+    font-size: 0.875rem;
+    color: rgb(255 255 255 / 0.62);
+  }
+
+  #photo-viewer-description {
+    margin: 0;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: rgb(255 255 255 / 0.72);
+    overflow-wrap: anywhere;
+  }
+
+  #photo-viewer-close {
+    position: fixed;
+    top: 1rem;
+    right: 1rem;
+    z-index: 2;
+    display: grid;
+    width: 2.5rem;
+    height: 2.5rem;
+    place-items: center;
+    border: 0;
+    border-radius: 999px;
+    background: var(--color-page);
+    color: var(--color-ink);
+    padding: 0;
+    font-size: 1.25rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  :root.dark #photo-viewer-close {
+    background: var(--color-page-dark);
+    color: var(--color-ink-dark);
+  }
+
+  /* 滚入动画：只动 transform 与 opacity，不占布局，点击区域始终有效。 */
+  @media (prefers-reduced-motion: no-preference) {
+    html.reveal-on [data-reveal] {
+      opacity: 0;
+      transform: translateY(12px);
+      transition:
+        opacity 0.5s ease var(--reveal-delay, 0ms),
+        transform 0.5s ease var(--reveal-delay, 0ms);
+    }
+
+    html.reveal-on [data-reveal].is-revealed {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @media (max-width: 640px) {
+    #photo-viewer figure {
+      padding: 2.75rem 1rem 1.25rem;
+      gap: 0.6rem;
+    }
+
+    #photo-viewer img {
+      max-height: 62vh;
+    }
+
+    .photo-viewer-head {
+      flex-direction: column;
+      gap: 0.15rem;
+    }
+  }
+</style>
+
 <script>
-  // 摄影页不是文章正文，图片查看器默认只认 .prose，这里单独接一次。
-  // 用按钮而不是链接：<a href> 会被客户端路由接管，先尝试站内导航再回退整页跳转。
-  document.addEventListener('click', (event) => {
-    const button = event.target instanceof Element ? event.target.closest('[data-photo-link]') : null
-    if (!button) return
+  // 摄影页用独立查看器，文章页那个 #image-viewer 不受影响。
+  const viewer = document.querySelector('#photo-viewer')
+  const viewerImage = viewer?.querySelector('img')
+  const viewerTitle = viewer?.querySelector('#photo-viewer-title')
+  const viewerDate = viewer?.querySelector('#photo-viewer-date')
+  const viewerDescription = viewer?.querySelector('#photo-viewer-description')
+
+  function openViewer(button: HTMLButtonElement) {
     const image = button.querySelector('img')
-    const dialog = document.querySelector('#image-viewer')
-    if (!(image instanceof HTMLImageElement) || !(dialog instanceof HTMLDialogElement) || dialog.open) return
+    if (!(viewer instanceof HTMLDialogElement) || !(viewerImage instanceof HTMLImageElement)) return
+    if (!(image instanceof HTMLImageElement) || viewer.open) return
+    viewerImage.src = image.currentSrc || image.src
+    viewerImage.alt = button.dataset.title ?? ''
+    if (viewerTitle) viewerTitle.textContent = button.dataset.title ?? ''
+    if (viewerDate) viewerDate.textContent = button.dataset.date ?? ''
+    if (viewerDescription) {
+      const description = button.dataset.description ?? ''
+      viewerDescription.textContent = description
+      viewerDescription.hidden = !description
+    }
+    viewer.showModal()
+  }
+
+  document.addEventListener('click', (event) => {
+    const target = event.target
+    if (!(target instanceof Element)) return
+    const isOpen = viewer instanceof HTMLDialogElement && viewer.open
+    if (isOpen) {
+      // 图注和关闭按钮算"里面"，其余区域（遮罩、大图之外）都算点背景。
+      if (target.closest('#photo-viewer-close')) {
+        viewer.close()
+        return
+      }
+      if (target.closest('#photo-viewer figcaption')) return
+      // 点在大图上也是关闭，符合"点图片放大/收起"的直觉。
+      viewer.close()
+      return
+    }
+    const button = target.closest('[data-photo-link]')
+    if (!(button instanceof HTMLButtonElement)) return
     event.preventDefault()
-    const viewer = dialog.querySelector('img')
-    if (!(viewer instanceof HTMLImageElement)) return
-    viewer.src = image.currentSrc || image.src
-    viewer.alt = image.alt
-    viewer.style.transform = ''
-    viewer.style.width = 'auto'
-    viewer.style.height = 'auto'
-    viewer.style.maxWidth = '92vw'
-    viewer.style.maxHeight = '92vh'
-    viewer.style.top = '50%'
-    viewer.style.left = '50%'
-    viewer.style.translate = '-50% -50%'
-    dialog.showModal()
+    openViewer(button)
   })
 
-  // 键盘：按钮再点一次也是打开，别让 Enter 变成什么都没发生。
+  // 按钮原生就该被 Enter/空格激活，无头环境不一定模拟到，这里补齐。
   document.addEventListener('keydown', (event) => {
     if (event.key !== 'Enter' && event.key !== ' ') return
-    const button = event.target instanceof Element ? event.target.closest('[data-photo-link]') : null
-    if (!button) return
+    const target = event.target
+    if (!(target instanceof Element)) return
+    const button = target.closest('[data-photo-link]')
+    if (!(button instanceof HTMLButtonElement)) return
     event.preventDefault()
-    button.click()
+    openViewer(button)
   })
+
+  viewer?.addEventListener('close', () => {
+    if (!(viewerImage instanceof HTMLImageElement)) return
+    viewerImage.removeAttribute('src')
+  })
+
+  // 滚入动画：脚本可用时才隐藏，脚本挂了内容也照常显示。
+  const grid = document.querySelector('#photo-grid')
+  if (grid && document.documentElement.classList.contains('reveal-on')) {
+    const items = grid.querySelectorAll('[data-reveal]')
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue
+          entry.target.classList.add('is-revealed')
+          observer.unobserve(entry.target)
+        }
+      },
+      { rootMargin: '0px 0px -8% 0px' },
+    )
+    items.forEach((item) => observer.observe(item))
+  }
 </script>
