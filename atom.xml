@@ -5,8 +5,78 @@
   <link href="https://monicaxiux.github.io/potato/"/>
   <link rel="self" href="https://monicaxiux.github.io/potato/atom.xml"/>
   <id>https://monicaxiux.github.io/potato/</id>
-  <updated>2026-12-01T00:00:00.000Z</updated>
+  <updated>2026-12-10T00:00:00.000Z</updated>
   <author><name>破忒头</name></author>
+  <entry>
+    <title>Anthropic 把下一代模型预训练推迟到明年 1 月，旗舰更新周期从 60 天拉长到 100 天</title>
+    <link href="https://monicaxiux.github.io/potato/posts/ai-news-2026-12-10-anthropic-pretraining-delay/"/>
+    <id>https://monicaxiux.github.io/potato/posts/ai-news-2026-12-10-anthropic-pretraining-delay/</id>
+    <updated>2026-12-10T00:00:00.000Z</updated>
+    <summary>Anthropic 将下一代模型的预训练推迟至少六周至明年 1 月，用于加强模型权重安全与对齐质量；同期前沿实验室的旗舰模型更新节奏普遍放缓。</summary>
+  </entry>
+  <entry>
+    <title>博通 AI 芯片收入同比增 245%，还要和五家模型公司一起造 XPU</title>
+    <link href="https://monicaxiux.github.io/potato/posts/ai-news-2026-12-10-broadcom-custom-xpu/"/>
+    <id>https://monicaxiux.github.io/potato/posts/ai-news-2026-12-10-broadcom-custom-xpu/</id>
+    <updated>2026-12-10T00:00:00.000Z</updated>
+    <summary>博通最新财季 AI 半导体收入同比增长 245%，并披露正与五家前沿大模型公司共同规划自研 XPU 路线图，产品计划 2029 年及以后部署。</summary>
+  </entry>
+  <entry>
+    <title>信通院 12 月「方升」榜单：132 次系统评估，Claude Fable 5.2 综合第一</title>
+    <link href="https://monicaxiux.github.io/potato/posts/ai-news-2026-12-10-caict-fangsheng-benchmark/"/>
+    <id>https://monicaxiux.github.io/potato/posts/ai-news-2026-12-10-caict-fangsheng-benchmark/</id>
+    <updated>2026-12-10T00:00:00.000Z</updated>
+    <summary>中国信通院发布 2026 年 12 月「方升」大模型基准测试结果，对 30 余个模型做了 132 次系统评估，评测维度从单点能力转向综合与系统可靠性。</summary>
+  </entry>
+  <entry>
+    <title>机器人「看一遍就会」：星海图、千寻智能、大晓同期发布具身基础模型</title>
+    <link href="https://monicaxiux.github.io/potato/posts/ai-news-2026-12-10-embodied-foundation-models/"/>
+    <id>https://monicaxiux.github.io/potato/posts/ai-news-2026-12-10-embodied-foundation-models/</id>
+    <updated>2026-12-10T00:00:00.000Z</updated>
+    <summary>星海图 G0.7 主打 5 分钟上下文看一遍就会、60 毫秒实时响应；千寻智能 Spirit v1.8 开源，每任务 100 条示范即可微调；大晓开源 Kairos 3.2 世界动作模型。</summary>
+  </entry>
+  <entry>
+    <title>美国参议员霍利提法案：全美暂停新建 AI 数据中心一年</title>
+    <link href="https://monicaxiux.github.io/potato/posts/ai-news-2026-12-10-hawley-datacenter-moratorium/"/>
+    <id>https://monicaxiux.github.io/potato/posts/ai-news-2026-12-10-hawley-datacenter-moratorium/</id>
+    <updated>2026-12-10T00:00:00.000Z</updated>
+    <summary>共和党参议员乔什·霍利提出法案，要求在全美范围内暂停 AI 数据中心建设一年，给正在大规模投基建的科技公司带来新的不确定性。</summary>
+  </entry>
+  <entry>
+    <title>IBM 与 AWS 组建联合转型团队，把「认证过的 AI 智能体」卖进企业核心流程</title>
+    <link href="https://monicaxiux.github.io/potato/posts/ai-news-2026-12-10-ibm-aws-transformation-group/"/>
+    <id>https://monicaxiux.github.io/potato/posts/ai-news-2026-12-10-ibm-aws-transformation-group/</id>
+    <updated>2026-12-10T00:00:00.000Z</updated>
+    <summary>IBM 与 AWS 宣布成立 IBM AWS Transformation Group，为企业提供经认证的行业 AI 智能体，同时帮助企业为后量子时代的风险做准备。</summary>
+  </entry>
+  <entry>
+    <title>摩根大通自建 AI 实验室，要用基础模型预测价格走势</title>
+    <link href="https://monicaxiux.github.io/potato/posts/ai-news-2026-12-10-jpmorgan-ai-lab/"/>
+    <id>https://monicaxiux.github.io/potato/posts/ai-news-2026-12-10-jpmorgan-ai-lab/</id>
+    <updated>2026-12-10T00:00:00.000Z</updated>
+    <summary>摩根大通启动一项 AI 项目，构建学习海量市场数据的基础模型以预测价格走势，直接向新一代量化交易公司发起挑战。</summary>
+  </entry>
+  <entry>
+    <title>MiniMax M4 挤进信通院榜单前十，国产模型的差距落在哪</title>
+    <link href="https://monicaxiux.github.io/potato/posts/ai-news-2026-12-10-minimax-m4-domestic/"/>
+    <id>https://monicaxiux.github.io/potato/posts/ai-news-2026-12-10-minimax-m4-domestic/</id>
+    <updated>2026-12-10T00:00:00.000Z</updated>
+    <summary>在信通院 12 月「方升」综合能力榜单前十中，MiniMax M4 是唯一上榜的国产模型，复杂学科推理四项测试已与 Opus 5.5、Gemini 4 Carbon 不相上下。</summary>
+  </entry>
+  <entry>
+    <title>MSRA 开源 Agent 框架 Freehand：一个 bash 工具跑赢御三家官方 Harness</title>
+    <link href="https://monicaxiux.github.io/potato/posts/ai-news-2026-12-10-msra-freehand-agent/"/>
+    <id>https://monicaxiux.github.io/potato/posts/ai-news-2026-12-10-msra-freehand-agent/</id>
+    <updated>2026-12-10T00:00:00.000Z</updated>
+    <summary>微软亚洲研究院联合多所高校推出开源 Agent Harness「Freehand」，用约 200 词运行说明、一个可设超时的 bash 工具和一份本地记忆文件，对标官方框架。</summary>
+  </entry>
+  <entry>
+    <title>病理 AI 进手术室：科大团队两篇模型工作登上《自然医学》等期刊</title>
+    <link href="https://monicaxiux.github.io/potato/posts/ai-news-2026-12-10-pathology-ai/"/>
+    <id>https://monicaxiux.github.io/potato/posts/ai-news-2026-12-10-pathology-ai/</id>
+    <updated>2026-12-10T00:00:00.000Z</updated>
+    <summary>香港科技大学团队研发自然语言驱动的病理图像分割基础模型 PathSegmentor，并与中山大学合作推出术中冷冻切片判读模型 CRISP，成果发表在国际期刊。</summary>
+  </entry>
   <entry>
     <title>AI Agent 不必一上来就全自动：先用工作流跑通</title>
     <link href="https://monicaxiux.github.io/potato/posts/ai-agent-or-workflow/"/>

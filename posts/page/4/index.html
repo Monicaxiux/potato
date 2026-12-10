@@ -1,0 +1,473 @@
+<!DOCTYPE html><html lang="zh" class="bg-page dark:bg-page-dark handwriting"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><script>(function(){const locales = ["zh","zh-tw"];
+const defaultLang = "zh";
+const base = "/potato/";
+
+  const localeKey = 'locale'
+
+  function browserLocale() {
+    const requested = navigator.languages?.length
+      ? navigator.languages
+      : [navigator.language]
+    for (const item of requested) {
+      if (!item) continue
+      const code = item.toLowerCase()
+      if (locales.includes(code)) return code
+      if (code.startsWith('zh')) {
+        const traditional =
+          code.includes('tw') ||
+          code.includes('hk') ||
+          code.includes('mo') ||
+          code.includes('hant')
+        if (traditional && locales.includes('zh-tw')) return 'zh-tw'
+        if (locales.includes('zh')) return 'zh'
+      }
+      const base = code.split('-')[0]
+      if (locales.includes(base)) return base
+    }
+    return null
+  }
+
+  function preferredLocale() {
+    let saved = null
+    try {
+      saved = localStorage.getItem(localeKey)
+    } catch {
+      return null
+    }
+    if (saved && locales.includes(saved)) return saved
+    return browserLocale()
+  }
+
+  if (!window.__localeChoiceBound) {
+    window.__localeChoiceBound = true
+    document.addEventListener(
+      'click',
+      (event) => {
+        const source = event.target
+        if (!(source instanceof Element)) return
+        const link = source.closest('a[hreflang]')
+        if (!(link instanceof HTMLAnchorElement)) return
+        const code = link.getAttribute('hreflang')
+        if (!code || !locales.includes(code)) return
+        try {
+          localStorage.setItem(localeKey, code)
+        } catch {
+          // Private mode can reject storage. The URL still changes.
+        }
+      },
+      true,
+    )
+  }
+
+  const current = document.documentElement.lang
+  if (current !== defaultLang) {
+    // Already on a prefixed locale. Leave the address alone.
+  } else {
+    const preferred = preferredLocale()
+    if (preferred && preferred !== defaultLang) {
+      const path = location.pathname
+      const localPath =
+        base && path.startsWith(base)
+          ? `/${path.slice(base.length)}`
+          : path === '/'
+            ? '/'
+            : path
+      const prefix = `/${preferred}`
+      if (localPath !== prefix && !localPath.startsWith(`${prefix}/`)) {
+        const target = `${base}${preferred}${localPath === '/' ? '/' : localPath}`
+        location.replace(`${target}${location.search}${location.hash}`)
+      }
+    }
+  }
+})();</script><script>
+      const setTheme = () => {
+        let theme = 'light'
+        try {
+          theme =
+            localStorage.getItem('theme') ??
+            (matchMedia('(prefers-color-scheme: dark)').matches
+              ? 'dark'
+              : 'light')
+        } catch {
+          theme = matchMedia('(prefers-color-scheme: dark)').matches
+            ? 'dark'
+            : 'light'
+        }
+        document.documentElement.classList.toggle('dark', theme === 'dark')
+      }
+      setTheme()
+      try {
+        if (!sessionStorage.getItem('site-title-seen')) {
+          sessionStorage.setItem('site-title-seen', '1')
+          document.documentElement.setAttribute('data-title-intro', '')
+        }
+      } catch {
+        // Storage may be unavailable. The title stays visible.
+      }
+      document.addEventListener('astro:before-swap', (event) => {
+        const root = event.newDocument?.documentElement
+        if (!root) return
+        let theme = 'light'
+        try {
+          theme =
+            localStorage.getItem('theme') ??
+            (matchMedia('(prefers-color-scheme: dark)').matches
+              ? 'dark'
+              : 'light')
+        } catch {
+          theme = matchMedia('(prefers-color-scheme: dark)').matches
+            ? 'dark'
+            : 'light'
+        }
+        root.classList.toggle('dark', theme === 'dark')
+      })
+    </script><meta name="astro-view-transitions-enabled" content="true"><meta name="astro-view-transitions-fallback" content="none"><script type="module" src="/potato/_astro/ClientRouter.astro_astro_type_script_index_0_lang.m5wHdy1s.js"></script><link rel="alternate" type="application/rss+xml" title="破忒头的小站" href="/potato/rss.xml"><link rel="icon" href="/potato/favicon.svg" type="image/svg+xml"><link rel="icon" href="/potato/favicon.ico"><meta name="generator" content="Astro v7.4.13"><meta name="description" content="Astro Air 的文章。"><link rel="canonical" href="https://monicaxiux.github.io/potato/posts/page/4/"><title>破忒头的小站 - 归档</title><link rel="alternate" hreflang="zh" href="https://monicaxiux.github.io/potato/posts/page/4/"><link rel="alternate" hreflang="zh-tw" href="https://monicaxiux.github.io/potato/zh-tw/posts/page/4/"><link rel="alternate" hreflang="x-default" href="https://monicaxiux.github.io/potato/posts/page/4/"><link rel="stylesheet" href="/potato/_astro/Layout.DxmDRwoN.css"><script type="module" src="/potato/_astro/page.B7UQi4Tt.js"></script><style>[data-astro-transition-scope="astro-qb3j4o2d-1"] { view-transition-name: time-zh-mcp-server-design-notes; }@layer astro { ::view-transition-old(time-zh-mcp-server-design-notes) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }::view-transition-new(time-zh-mcp-server-design-notes) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; }[data-astro-transition=back]::view-transition-old(time-zh-mcp-server-design-notes) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }[data-astro-transition=back]::view-transition-new(time-zh-mcp-server-design-notes) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; } }[data-astro-transition-fallback="old"] [data-astro-transition-scope="astro-qb3j4o2d-1"],
+			[data-astro-transition-fallback="old"][data-astro-transition-scope="astro-qb3j4o2d-1"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }[data-astro-transition-fallback="new"] [data-astro-transition-scope="astro-qb3j4o2d-1"],
+			[data-astro-transition-fallback="new"][data-astro-transition-scope="astro-qb3j4o2d-1"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; }[data-astro-transition=back][data-astro-transition-fallback="old"] [data-astro-transition-scope="astro-qb3j4o2d-1"],
+			[data-astro-transition=back][data-astro-transition-fallback="old"][data-astro-transition-scope="astro-qb3j4o2d-1"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }[data-astro-transition=back][data-astro-transition-fallback="new"] [data-astro-transition-scope="astro-qb3j4o2d-1"],
+			[data-astro-transition=back][data-astro-transition-fallback="new"][data-astro-transition-scope="astro-qb3j4o2d-1"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; }</style><style>[data-astro-transition-scope="astro-fudmvv5y-2"] { view-transition-name: post-zh-mcp-server-design-notes; }@layer astro { ::view-transition-old(post-zh-mcp-server-design-notes) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }::view-transition-new(post-zh-mcp-server-design-notes) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; }[data-astro-transition=back]::view-transition-old(post-zh-mcp-server-design-notes) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }[data-astro-transition=back]::view-transition-new(post-zh-mcp-server-design-notes) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; } }[data-astro-transition-fallback="old"] [data-astro-transition-scope="astro-fudmvv5y-2"],
+			[data-astro-transition-fallback="old"][data-astro-transition-scope="astro-fudmvv5y-2"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }[data-astro-transition-fallback="new"] [data-astro-transition-scope="astro-fudmvv5y-2"],
+			[data-astro-transition-fallback="new"][data-astro-transition-scope="astro-fudmvv5y-2"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; }[data-astro-transition=back][data-astro-transition-fallback="old"] [data-astro-transition-scope="astro-fudmvv5y-2"],
+			[data-astro-transition=back][data-astro-transition-fallback="old"][data-astro-transition-scope="astro-fudmvv5y-2"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }[data-astro-transition=back][data-astro-transition-fallback="new"] [data-astro-transition-scope="astro-fudmvv5y-2"],
+			[data-astro-transition=back][data-astro-transition-fallback="new"][data-astro-transition-scope="astro-fudmvv5y-2"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; }</style><style>[data-astro-transition-scope="astro-qb3j4o2d-3"] { view-transition-name: time-zh-rescue-a-blog-without-source; }@layer astro { ::view-transition-old(time-zh-rescue-a-blog-without-source) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }::view-transition-new(time-zh-rescue-a-blog-without-source) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; }[data-astro-transition=back]::view-transition-old(time-zh-rescue-a-blog-without-source) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }[data-astro-transition=back]::view-transition-new(time-zh-rescue-a-blog-without-source) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; } }[data-astro-transition-fallback="old"] [data-astro-transition-scope="astro-qb3j4o2d-3"],
+			[data-astro-transition-fallback="old"][data-astro-transition-scope="astro-qb3j4o2d-3"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }[data-astro-transition-fallback="new"] [data-astro-transition-scope="astro-qb3j4o2d-3"],
+			[data-astro-transition-fallback="new"][data-astro-transition-scope="astro-qb3j4o2d-3"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; }[data-astro-transition=back][data-astro-transition-fallback="old"] [data-astro-transition-scope="astro-qb3j4o2d-3"],
+			[data-astro-transition=back][data-astro-transition-fallback="old"][data-astro-transition-scope="astro-qb3j4o2d-3"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }[data-astro-transition=back][data-astro-transition-fallback="new"] [data-astro-transition-scope="astro-qb3j4o2d-3"],
+			[data-astro-transition=back][data-astro-transition-fallback="new"][data-astro-transition-scope="astro-qb3j4o2d-3"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; }</style><style>[data-astro-transition-scope="astro-fudmvv5y-4"] { view-transition-name: post-zh-rescue-a-blog-without-source; }@layer astro { ::view-transition-old(post-zh-rescue-a-blog-without-source) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }::view-transition-new(post-zh-rescue-a-blog-without-source) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; }[data-astro-transition=back]::view-transition-old(post-zh-rescue-a-blog-without-source) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }[data-astro-transition=back]::view-transition-new(post-zh-rescue-a-blog-without-source) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; } }[data-astro-transition-fallback="old"] [data-astro-transition-scope="astro-fudmvv5y-4"],
+			[data-astro-transition-fallback="old"][data-astro-transition-scope="astro-fudmvv5y-4"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }[data-astro-transition-fallback="new"] [data-astro-transition-scope="astro-fudmvv5y-4"],
+			[data-astro-transition-fallback="new"][data-astro-transition-scope="astro-fudmvv5y-4"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; }[data-astro-transition=back][data-astro-transition-fallback="old"] [data-astro-transition-scope="astro-fudmvv5y-4"],
+			[data-astro-transition=back][data-astro-transition-fallback="old"][data-astro-transition-scope="astro-fudmvv5y-4"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }[data-astro-transition=back][data-astro-transition-fallback="new"] [data-astro-transition-scope="astro-fudmvv5y-4"],
+			[data-astro-transition=back][data-astro-transition-fallback="new"][data-astro-transition-scope="astro-fudmvv5y-4"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; }</style><style>[data-astro-transition-scope="astro-qb3j4o2d-5"] { view-transition-name: time-zh-hexo-8-anzhiyu-notes; }@layer astro { ::view-transition-old(time-zh-hexo-8-anzhiyu-notes) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }::view-transition-new(time-zh-hexo-8-anzhiyu-notes) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; }[data-astro-transition=back]::view-transition-old(time-zh-hexo-8-anzhiyu-notes) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }[data-astro-transition=back]::view-transition-new(time-zh-hexo-8-anzhiyu-notes) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; } }[data-astro-transition-fallback="old"] [data-astro-transition-scope="astro-qb3j4o2d-5"],
+			[data-astro-transition-fallback="old"][data-astro-transition-scope="astro-qb3j4o2d-5"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }[data-astro-transition-fallback="new"] [data-astro-transition-scope="astro-qb3j4o2d-5"],
+			[data-astro-transition-fallback="new"][data-astro-transition-scope="astro-qb3j4o2d-5"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; }[data-astro-transition=back][data-astro-transition-fallback="old"] [data-astro-transition-scope="astro-qb3j4o2d-5"],
+			[data-astro-transition=back][data-astro-transition-fallback="old"][data-astro-transition-scope="astro-qb3j4o2d-5"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }[data-astro-transition=back][data-astro-transition-fallback="new"] [data-astro-transition-scope="astro-qb3j4o2d-5"],
+			[data-astro-transition=back][data-astro-transition-fallback="new"][data-astro-transition-scope="astro-qb3j4o2d-5"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; }</style><style>[data-astro-transition-scope="astro-fudmvv5y-6"] { view-transition-name: post-zh-hexo-8-anzhiyu-notes; }@layer astro { ::view-transition-old(post-zh-hexo-8-anzhiyu-notes) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }::view-transition-new(post-zh-hexo-8-anzhiyu-notes) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; }[data-astro-transition=back]::view-transition-old(post-zh-hexo-8-anzhiyu-notes) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }[data-astro-transition=back]::view-transition-new(post-zh-hexo-8-anzhiyu-notes) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; } }[data-astro-transition-fallback="old"] [data-astro-transition-scope="astro-fudmvv5y-6"],
+			[data-astro-transition-fallback="old"][data-astro-transition-scope="astro-fudmvv5y-6"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }[data-astro-transition-fallback="new"] [data-astro-transition-scope="astro-fudmvv5y-6"],
+			[data-astro-transition-fallback="new"][data-astro-transition-scope="astro-fudmvv5y-6"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; }[data-astro-transition=back][data-astro-transition-fallback="old"] [data-astro-transition-scope="astro-fudmvv5y-6"],
+			[data-astro-transition=back][data-astro-transition-fallback="old"][data-astro-transition-scope="astro-fudmvv5y-6"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }[data-astro-transition=back][data-astro-transition-fallback="new"] [data-astro-transition-scope="astro-fudmvv5y-6"],
+			[data-astro-transition=back][data-astro-transition-fallback="new"][data-astro-transition-scope="astro-fudmvv5y-6"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; }</style><style>[data-astro-transition-scope="astro-ypafllf7-7"] { view-transition-name: site-title; }@layer astro { ::view-transition-old(site-title) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }::view-transition-new(site-title) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; }[data-astro-transition=back]::view-transition-old(site-title) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }[data-astro-transition=back]::view-transition-new(site-title) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; } }[data-astro-transition-fallback="old"] [data-astro-transition-scope="astro-ypafllf7-7"],
+			[data-astro-transition-fallback="old"][data-astro-transition-scope="astro-ypafllf7-7"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }[data-astro-transition-fallback="new"] [data-astro-transition-scope="astro-ypafllf7-7"],
+			[data-astro-transition-fallback="new"][data-astro-transition-scope="astro-ypafllf7-7"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; }[data-astro-transition=back][data-astro-transition-fallback="old"] [data-astro-transition-scope="astro-ypafllf7-7"],
+			[data-astro-transition=back][data-astro-transition-fallback="old"][data-astro-transition-scope="astro-ypafllf7-7"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }[data-astro-transition=back][data-astro-transition-fallback="new"] [data-astro-transition-scope="astro-ypafllf7-7"],
+			[data-astro-transition=back][data-astro-transition-fallback="new"][data-astro-transition-scope="astro-ypafllf7-7"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; }</style></head><body class="flex w-full flex-col items-center bg-transparent px-6 text-ink md:px-0 dark:text-ink-dark"><div class="pointer-events-none fixed inset-0 z-1 size-full site-noise opacity-6"></div><div data-tab-track class="relative z-2 flex w-full max-w-3xl min-w-0 flex-col"><div class="site-top" data-site-top><a class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-10 focus:bg-page focus:px-2 focus:py-1 dark:focus:bg-page-dark" href="#content">跳到内容</a><header class="flex w-full items-center justify-between pt-8"><a href="/potato/" aria-label="破忒头的小站" class="inline-flex items-center"><span data-astro-transition-scope="astro-ypafllf7-7" class="inline-block font-title text-3xl leading-none" data-typed-title data-disable-theme-toggle-transition><span style="--letter-index:0">破</span><span style="--letter-index:1">忒</span><span style="--letter-index:2">头</span><span style="--letter-index:3">的</span><span style="--letter-index:4">小</span><span style="--letter-index:5">站</span></span></a><div class="flex items-center gap-6"><a href="/potato/zh-tw/posts/page/4/" hrefLang="zh-tw" lang="zh-tw" class="text-current" aria-label="zh-tw" title="zh-tw" data-astro-reload><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-languages" aria-hidden="true"><path d="m5 8 6 6"></path><path d="m4 14 6-6 2-3"></path><path d="M2 5h12"></path><path d="M7 2h1"></path><path d="m22 22-5-10-5 10"></path><path d="M14 18h6"></path></svg><span class="sr-only">zh-tw</span></a><button type="button" id="theme-toggle" class="cursor-pointer" aria-label="Toggle theme" title="Toggle theme" data-umami-event="theme-toggle"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-sun dark:hidden" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></svg><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-moon hidden dark:block" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"></path></svg></button><script>
+  const themeMedia = matchMedia('(prefers-color-scheme: dark)')
+
+  function storeTheme(theme) {
+    try {
+      localStorage.setItem('theme', theme)
+    } catch {
+      // The chosen theme still applies for this page.
+    }
+  }
+
+  function applyTheme(theme) {
+    document.documentElement.classList.toggle('dark', theme === 'dark')
+    storeTheme(theme)
+  }
+
+  let themeTransition = 0
+
+  function toggleTheme(button) {
+    const next = document.documentElement.classList.contains('dark')
+      ? 'light'
+      : 'dark'
+    button.setAttribute('data-umami-event-theme', next)
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (!document.startViewTransition || reduce) {
+      applyTheme(next)
+      return
+    }
+    const root = document.documentElement
+    const id = ++themeTransition
+    root.setAttribute('data-theme-changing', '')
+    root.style.viewTransitionName = 'theme-toggle-transition'
+    const transition = document.startViewTransition(() => {
+      applyTheme(next)
+    })
+    const clear = () => {
+      if (id !== themeTransition) return
+      root.removeAttribute('data-theme-changing')
+      root.style.removeProperty('view-transition-name')
+    }
+    transition.finished.then(clear, clear)
+  }
+
+  if (!window.__themeToggleBound) {
+    window.__themeToggleBound = true
+
+    document.addEventListener('click', (event) => {
+      const button = event.target.closest('#theme-toggle')
+      if (!button) return
+      toggleTheme(button)
+    })
+
+    window.addEventListener('storage', (event) => {
+      if (event.key !== 'theme') return
+      const theme =
+        event.newValue === 'dark' || event.newValue === 'light'
+          ? event.newValue
+          : themeMedia.matches
+            ? 'dark'
+            : 'light'
+      document.documentElement.classList.toggle('dark', theme === 'dark')
+    })
+  }
+</script></div></header><nav aria-label="主导航" class="nav-scroll my-8 flex items-center gap-4 text-lg whitespace-nowrap"><a href="/potato/" class="shrink-0 underline-offset-4 hover:underline aria-[current=page]:underline"><span>首页</span></a><a href="/potato/posts/" class="shrink-0 underline-offset-4 hover:underline aria-[current=page]:underline"><span>归档</span></a><a href="/potato/posts/tag/" class="shrink-0 underline-offset-4 hover:underline aria-[current=page]:underline"><span>标签</span></a><a href="/potato/about/" class="shrink-0 underline-offset-4 hover:underline aria-[current=page]:underline"><span>关于</span></a></nav><script type="module">function e(){if(CSS.supports(`animation-timeline`,`scroll()`))return;let e=document.querySelector(`.nav-scroll`);if(!(e instanceof HTMLElement))return;let t=[...e.querySelectorAll(`:scope > a`)],n=t[0],r=t.at(-1);if(!n||!r||n===r)return;let i=new IntersectionObserver(t=>{for(let{target:r,intersectionRatio:i}of t)e.classList.toggle(r===n?`more-start`:`more-end`,i<1)},{root:e,threshold:1,rootMargin:`1px`});i.observe(n),i.observe(r)}e(),document.addEventListener(`astro:page-load`,e);</script></div><div data-tab-pane class="flex min-w-0 flex-col"><main id="content" tabindex="-1" class="min-w-0"><h1 class="sr-only">归档</h1><div class="flex flex-col gap-8"><div class="year-group"><h2 class="mb-8 text-2xl font-bold">2026</h2><div class="flex flex-col gap-3"><a href="/potato/posts/mcp-server-design-notes/" data-post-link class="flex visited:text-visited"><p class="flex shrink-0 truncate text-muted dark:text-faint max-sm:hidden w-20"><time data-astro-transition-scope="astro-qb3j4o2d-1" datetime="2026-11-27" class="inline-block w-fit" data-disable-theme-toggle-transition>11-27</time></p><p class="me-2 flex w-14 shrink-0 truncate text-muted sm:hidden dark:text-faint"><time datetime="2026-11-27" class="inline-block w-fit">11-27</time></p><div class="relative min-w-0 flex-1"><p class="w-fit max-w-full text-base hover:underline sm:text-lg"><span data-astro-transition-scope="astro-fudmvv5y-2" class="inline-block max-w-full" data-post-title data-disable-theme-toggle-transition>给 AI 写一个 MCP server，顺手踩到接口设计的坑</span></p></div></a><a href="/potato/posts/rescue-a-blog-without-source/" data-post-link class="flex visited:text-visited"><p class="flex shrink-0 truncate text-muted dark:text-faint max-sm:hidden w-20"><time data-astro-transition-scope="astro-qb3j4o2d-3" datetime="2026-11-24" class="inline-block w-fit" data-disable-theme-toggle-transition>11-24</time></p><p class="me-2 flex w-14 shrink-0 truncate text-muted sm:hidden dark:text-faint"><time datetime="2026-11-24" class="inline-block w-fit">11-24</time></p><div class="relative min-w-0 flex-1"><p class="w-fit max-w-full text-base hover:underline sm:text-lg"><span data-astro-transition-scope="astro-fudmvv5y-4" class="inline-block max-w-full" data-post-title data-disable-theme-toggle-transition>只剩构建产物的博客，怎么救回来</span></p></div></a><a href="/potato/posts/hexo-8-anzhiyu-notes/" data-post-link class="flex visited:text-visited"><p class="flex shrink-0 truncate text-muted dark:text-faint max-sm:hidden w-20"><time data-astro-transition-scope="astro-qb3j4o2d-5" datetime="2026-11-20" class="inline-block w-fit" data-disable-theme-toggle-transition>11-20</time></p><p class="me-2 flex w-14 shrink-0 truncate text-muted sm:hidden dark:text-faint"><time datetime="2026-11-20" class="inline-block w-fit">11-20</time></p><div class="relative min-w-0 flex-1"><p class="w-fit max-w-full text-base hover:underline sm:text-lg"><span data-astro-transition-scope="astro-fudmvv5y-6" class="inline-block max-w-full" data-post-title data-disable-theme-toggle-transition>重搭博客：Hexo 8 + anzhiyu 的三个坑</span></p></div></a></div></div></div><nav aria-label="分页" class="mt-8 flex flex-wrap items-center gap-x-4 gap-y-2"><a href="/potato/posts/page/3/" class="hover:underline hover:underline-offset-4">上一页</a><ol class="m-0 flex list-none flex-wrap gap-3 p-0"><li><a href="/potato/posts/" class="hover:underline hover:underline-offset-4">1</a></li><li><a href="/potato/posts/page/2/" class="hover:underline hover:underline-offset-4">2</a></li><li><a href="/potato/posts/page/3/" class="hover:underline hover:underline-offset-4">3</a></li><li><span aria-current="page" class="font-semibold">4</span></li></ol><span class="text-faint">下一页</span></nav></main><footer class="mt-8 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 pb-8 text-sm text-muted dark:text-muted-dark"><p class="flex flex-wrap items-center gap-x-2"><span>&copy; 2026</span><span aria-hidden="true">·</span><span>破忒头</span><span aria-hidden="true">·</span><time data-footer-clock datetime="2026-12-10T02:32:37.233Z" aria-label="当前时间" class="tabular-nums">10:32</time></p><p class="flex flex-wrap items-baseline gap-x-1.5"><span data-footer-quote>想不清楚的时候，先写一版。</span></p></footer><script>(function(){const lines = ["把问题拆小，答案就会自己露出来。","先让它跑起来，再让它跑得好看。","写下来，才算真的想明白。","能复现的问题，才有资格叫问题。","慢一点，但别停。","工具会换，习惯会留下。","代码是写给人看的，碰巧能在机器上跑。","想不清楚的时候，先写一版。","今天没弄懂，明天接着弄。","留一点余地给意外。"];
+
+  function updateFooter() {
+    const now = new Date()
+    const clock = document.querySelector('[data-footer-clock]')
+    if (clock) {
+      clock.textContent = new Intl.DateTimeFormat('zh-CN', {
+        timeZone: 'Asia/Shanghai',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+      }).format(now)
+    }
+    const quote = document.querySelector('[data-footer-quote]')
+    if (quote) {
+      const day = Math.floor((now.getTime() + 8 * 3600 * 1000) / 86400000)
+      const index = ((day % lines.length) + lines.length) % lines.length
+      quote.textContent = lines[index]
+    }
+  }
+
+  updateFooter()
+  document.addEventListener('astro:page-load', updateFooter)
+  window.setInterval(updateFooter, 30000)
+})();</script></div></div><dialog id="image-viewer" closedby="any" aria-label="图片"><button type="button" autofocus aria-label="关闭"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button><img alt=""></dialog><script type="module">function e(){let e=document.querySelector(`#image-viewer`);return e instanceof HTMLDialogElement?e:null}function t(e){let t=e.querySelector(`img`);return t instanceof HTMLImageElement?t:null}function n(e,t,n=1){let r=(window.innerWidth-t.width*n)/2-t.left,i=(window.innerHeight-t.height*n)/2-t.top;e.style.top=`${t.top}px`,e.style.left=`${t.left}px`,e.style.width=`${t.width}px`,e.style.height=`${t.height}px`,e.style.transform=`translate(${r}px, ${i}px) scale(${n})`}function r(r){let i=e(),a=i&&t(i);if(!i||!a||i.open)return;let o=r.getBoundingClientRect();a.src=r.currentSrc||r.src,a.alt=r.alt,a.style.transition=`none`,n(a,o),i.showModal();let s=Math.min(window.innerWidth*(window.innerWidth<768?.92:.86)/o.width,window.innerHeight*.86/o.height);requestAnimationFrame(()=>{a.style.transition=`transform 0.3s ease`,n(a,o,s)})}function i(){let t=e();t?.open&&t.close()}function a(){let n=e();if(!n||n.dataset.bound)return;n.dataset.bound=`true`;let r=t(n),a=n.querySelector(`button`);if(a?.addEventListener(`click`,e=>{e.stopPropagation(),i()}),n.addEventListener(`click`,e=>{e.target!==a&&i()}),n.addEventListener(`close`,()=>{r&&(r.style.transform=``,r.removeAttribute(`src`))}),!(`closedBy`in HTMLDialogElement.prototype)){let e=!1,t=e=>{let t=r?.getBoundingClientRect();return!t||e.clientX<t.left||e.clientX>t.right||e.clientY<t.top||e.clientY>t.bottom};n.addEventListener(`pointerdown`,n=>{e=t(n)}),n.addEventListener(`pointerup`,n=>{e&&t(n)&&i()})}}function o(e){return e.closest(`.prose`)!==null&&e.complete&&e.naturalWidth>=100&&e.naturalHeight>=100}document.addEventListener(`click`,e=>{let t=e.target;t instanceof HTMLImageElement&&o(t)&&(e.preventDefault(),r(t))}),document.addEventListener(`keydown`,e=>{let t=e.target;t instanceof HTMLImageElement&&o(t)&&(e.key===`Enter`||e.key===` `)&&(e.preventDefault(),r(t))});function s(){for(let e of document.querySelectorAll(`.prose img`)){if(!(e instanceof HTMLImageElement))continue;let t=()=>{o(e)&&(e.tabIndex=0)};e.complete?t():e.addEventListener(`load`,t,{once:!0})}}a(),s(),document.addEventListener(`astro:page-load`,()=>{a(),s()});</script><span hidden data-code-copy-labels data-copy="复制代码" data-copied="已复制"></span><script type="module">var e=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-2 1-4 2-4h10c1.1 0 2 .9 2 2"></path></svg>`;function t(){let e=document.querySelector(`[data-code-copy-labels]`);return{copy:e?.getAttribute(`data-copy`)??`Copy code`,copied:e?.getAttribute(`data-copied`)??`Copied`}}async function n(e){try{return await navigator.clipboard.writeText(e),!0}catch{}let t=document.createElement(`textarea`);t.value=e,t.setAttribute(`readonly`,``),t.style.position=`fixed`,t.style.top=`-9999px`,document.body.append(t),t.select();let n=!1;try{n=document.execCommand(`copy`)}catch{n=!1}return t.remove(),n}function r(){let r=t();for(let t of document.querySelectorAll(`article.prose pre`)){if(!(t instanceof HTMLElement)||t.dataset.copyReady)continue;let i=t.querySelector(`code`);if(!(i instanceof HTMLElement))continue;t.dataset.copyReady=`true`;let a=document.createElement(`div`);a.className=`code-block`,t.replaceWith(a),a.append(t);let o=document.createElement(`button`);o.type=`button`,o.className=`code-copy`,o.setAttribute(`aria-label`,r.copy),o.title=r.copy,o.innerHTML=e,o.addEventListener(`click`,async()=>{await n(i.textContent??``)&&(o.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>`,o.classList.add(`is-copied`),o.setAttribute(`aria-label`,r.copied),o.title=r.copied,window.setTimeout(()=>{o.innerHTML=e,o.classList.remove(`is-copied`),o.setAttribute(`aria-label`,r.copy),o.title=r.copy},1600))}),a.append(o)}}r(),document.addEventListener(`astro:page-load`,r);</script><button type="button" data-back-to-top class="back-to-top" aria-label="回到顶部" title="回到顶部">回顶部</button><script type="module">function e(){let e=document.querySelector(`[data-back-to-top]`);e instanceof HTMLElement&&e.classList.toggle(`is-visible`,window.scrollY>480)}function t(){let t=document.querySelector(`[data-back-to-top]`);t instanceof HTMLElement&&!t.dataset.bound&&(t.dataset.bound=`true`,t.addEventListener(`click`,()=>{let e=window.matchMedia(`(prefers-reduced-motion: reduce)`).matches;window.scrollTo({top:0,behavior:e?`auto`:`smooth`})})),e()}t(),document.addEventListener(`astro:page-load`,t),window.addEventListener(`scroll`,e,{passive:!0});</script><script type="module" src="/potato/_astro/SwipeNav.astro_astro_type_script_index_0_lang.DxVA9GWN.js"></script><script>
+      function markStuck() {
+        const top = document.querySelector('[data-site-top]')
+        if (!(top instanceof HTMLElement)) return
+        top.classList.toggle('is-stuck', window.scrollY > 8)
+      }
+
+      markStuck()
+      document.addEventListener('astro:page-load', markStuck)
+      window.addEventListener('scroll', markStuck, { passive: true })
+    </script></body></html><script type="module">document.addEventListener(`astro:before-swap`,e=>{e.navigationType===`push`&&e.sourceElement?.matches(`[data-post-link]`)&&e.newDocument.querySelector(`[data-return-to-post-list]`)&&document.addEventListener(`astro:after-swap`,()=>{history.replaceState({...history.state,postListFrom:e.from.href},``)},{once:!0})}),document.addEventListener(`astro:page-load`,()=>{let e=document.querySelector(`[data-return-to-post-list]`),t=history.state?.postListFrom;e&&typeof t==`string`&&(e.href=t)}),document.addEventListener(`click`,e=>{if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||!(e.target instanceof Element))return;let t=e.target.closest(`[data-return-to-post-list], .nav-scroll a`);t&&t.href===history.state?.postListFrom&&(e.preventDefault(),history.back())},!0);</script>

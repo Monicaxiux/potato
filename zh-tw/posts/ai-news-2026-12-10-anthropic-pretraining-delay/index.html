@@ -1,0 +1,354 @@
+<!DOCTYPE html><html lang="zh-tw" class="bg-page dark:bg-page-dark handwriting"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><script>(function(){const locales = ["zh","zh-tw"];
+const defaultLang = "zh";
+const base = "/potato/";
+
+  const localeKey = 'locale'
+
+  function browserLocale() {
+    const requested = navigator.languages?.length
+      ? navigator.languages
+      : [navigator.language]
+    for (const item of requested) {
+      if (!item) continue
+      const code = item.toLowerCase()
+      if (locales.includes(code)) return code
+      if (code.startsWith('zh')) {
+        const traditional =
+          code.includes('tw') ||
+          code.includes('hk') ||
+          code.includes('mo') ||
+          code.includes('hant')
+        if (traditional && locales.includes('zh-tw')) return 'zh-tw'
+        if (locales.includes('zh')) return 'zh'
+      }
+      const base = code.split('-')[0]
+      if (locales.includes(base)) return base
+    }
+    return null
+  }
+
+  function preferredLocale() {
+    let saved = null
+    try {
+      saved = localStorage.getItem(localeKey)
+    } catch {
+      return null
+    }
+    if (saved && locales.includes(saved)) return saved
+    return browserLocale()
+  }
+
+  if (!window.__localeChoiceBound) {
+    window.__localeChoiceBound = true
+    document.addEventListener(
+      'click',
+      (event) => {
+        const source = event.target
+        if (!(source instanceof Element)) return
+        const link = source.closest('a[hreflang]')
+        if (!(link instanceof HTMLAnchorElement)) return
+        const code = link.getAttribute('hreflang')
+        if (!code || !locales.includes(code)) return
+        try {
+          localStorage.setItem(localeKey, code)
+        } catch {
+          // Private mode can reject storage. The URL still changes.
+        }
+      },
+      true,
+    )
+  }
+
+  const current = document.documentElement.lang
+  if (current !== defaultLang) {
+    // Already on a prefixed locale. Leave the address alone.
+  } else {
+    const preferred = preferredLocale()
+    if (preferred && preferred !== defaultLang) {
+      const path = location.pathname
+      const localPath =
+        base && path.startsWith(base)
+          ? `/${path.slice(base.length)}`
+          : path === '/'
+            ? '/'
+            : path
+      const prefix = `/${preferred}`
+      if (localPath !== prefix && !localPath.startsWith(`${prefix}/`)) {
+        const target = `${base}${preferred}${localPath === '/' ? '/' : localPath}`
+        location.replace(`${target}${location.search}${location.hash}`)
+      }
+    }
+  }
+})();</script><script>
+      const setTheme = () => {
+        let theme = 'light'
+        try {
+          theme =
+            localStorage.getItem('theme') ??
+            (matchMedia('(prefers-color-scheme: dark)').matches
+              ? 'dark'
+              : 'light')
+        } catch {
+          theme = matchMedia('(prefers-color-scheme: dark)').matches
+            ? 'dark'
+            : 'light'
+        }
+        document.documentElement.classList.toggle('dark', theme === 'dark')
+      }
+      setTheme()
+      try {
+        if (!sessionStorage.getItem('site-title-seen')) {
+          sessionStorage.setItem('site-title-seen', '1')
+          document.documentElement.setAttribute('data-title-intro', '')
+        }
+      } catch {
+        // Storage may be unavailable. The title stays visible.
+      }
+      document.addEventListener('astro:before-swap', (event) => {
+        const root = event.newDocument?.documentElement
+        if (!root) return
+        let theme = 'light'
+        try {
+          theme =
+            localStorage.getItem('theme') ??
+            (matchMedia('(prefers-color-scheme: dark)').matches
+              ? 'dark'
+              : 'light')
+        } catch {
+          theme = matchMedia('(prefers-color-scheme: dark)').matches
+            ? 'dark'
+            : 'light'
+        }
+        root.classList.toggle('dark', theme === 'dark')
+      })
+    </script><meta name="astro-view-transitions-enabled" content="true"><meta name="astro-view-transitions-fallback" content="none"><script type="module" src="/potato/_astro/ClientRouter.astro_astro_type_script_index_0_lang.m5wHdy1s.js"></script><link rel="alternate" type="application/rss+xml" title="破忒頭的小站" href="/potato/rss.xml"><link rel="icon" href="/potato/favicon.svg" type="image/svg+xml"><link rel="icon" href="/potato/favicon.ico"><meta name="generator" content="Astro v7.4.13"><meta name="description" content="Anthropic 將下一代模型的預訓練推遲至少六週至明年 1 月，用於加強模型權重安全與對齊質量；同期前沿實驗室的旗艦模型更新節奏普遍放緩。"><link rel="canonical" href="https://monicaxiux.github.io/potato/zh-tw/posts/ai-news-2026-12-10-anthropic-pretraining-delay/"><title>破忒頭的小站 - Anthropic 把下一代模型預訓練推遲到明年 1 月，旗艦更新週期從 60 天拉長到 100 天</title><link rel="alternate" hreflang="zh" href="https://monicaxiux.github.io/potato/posts/ai-news-2026-12-10-anthropic-pretraining-delay/"><link rel="alternate" hreflang="zh-tw" href="https://monicaxiux.github.io/potato/zh-tw/posts/ai-news-2026-12-10-anthropic-pretraining-delay/"><link rel="alternate" hreflang="x-default" href="https://monicaxiux.github.io/potato/posts/ai-news-2026-12-10-anthropic-pretraining-delay/"><style>.toc-container[data-astro-cid-y2enqxn2]{display:none}@media (width>=1400px){.toc-container[data-astro-cid-y2enqxn2]{z-index:20;width:11rem;display:block;position:fixed;top:50%;left:calc(50% + 30rem);transform:translateY(-50%)}}.toc-list[data-astro-cid-y2enqxn2],.toc-item[data-astro-cid-y2enqxn2]{margin:0;padding:0;list-style:none}.toc-link[data-astro-cid-y2enqxn2]{color:#0000;white-space:nowrap;text-indent:1.35rem;text-overflow:ellipsis;cursor:pointer;height:1.125rem;font-size:0;line-height:1.125rem;text-decoration:none;display:block;position:relative;overflow:hidden}.toc-link[data-astro-cid-y2enqxn2]:before{content:"";background:var(--color-faint);opacity:.9;width:1rem;height:1px;transition:width .1s ease-out,opacity .1s ease-out;position:absolute;top:50%;left:0;transform:translateY(-50%)}.toc-link[data-astro-cid-y2enqxn2]:after{content:attr(data-text);max-width:calc(100% - 1.35rem);color:var(--color-ink);white-space:nowrap;text-overflow:ellipsis;opacity:0;pointer-events:none;font-size:.8rem;line-height:1.125rem;transition:opacity .2s ease-out;position:absolute;top:0;left:1.35rem;overflow:hidden}.dark .toc-link[data-astro-cid-y2enqxn2]:after{color:var(--color-ink-dark)}.toc-link[data-astro-cid-y2enqxn2]:hover:after,.toc-link[data-astro-cid-y2enqxn2]:focus-visible:after{opacity:1}.toc-link[data-astro-cid-y2enqxn2]:hover:before,.toc-link[data-astro-cid-y2enqxn2].active:before{opacity:1;background:var(--color-accent);width:.55rem}.dark .toc-link[data-astro-cid-y2enqxn2]:hover:before,.dark .toc-link[data-astro-cid-y2enqxn2].active:before{background:var(--color-accent-dark)}.toc-link[data-astro-cid-y2enqxn2].active{color:inherit}@media (prefers-reduced-motion:reduce){.toc-link[data-astro-cid-y2enqxn2],.toc-link[data-astro-cid-y2enqxn2]:before,.toc-link[data-astro-cid-y2enqxn2]:after{transition:none}}
+</style><link rel="stylesheet" href="/potato/_astro/Layout.DxmDRwoN.css"><script type="module" src="/potato/_astro/page.B7UQi4Tt.js"></script><style>[data-astro-transition-scope="astro-zmx5o2yq-1"] { view-transition-name: post-zh-tw-ai-news-2026-12-10-anthropic-pretraining-delay; }@layer astro { ::view-transition-old(post-zh-tw-ai-news-2026-12-10-anthropic-pretraining-delay) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }::view-transition-new(post-zh-tw-ai-news-2026-12-10-anthropic-pretraining-delay) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; }[data-astro-transition=back]::view-transition-old(post-zh-tw-ai-news-2026-12-10-anthropic-pretraining-delay) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }[data-astro-transition=back]::view-transition-new(post-zh-tw-ai-news-2026-12-10-anthropic-pretraining-delay) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; } }[data-astro-transition-fallback="old"] [data-astro-transition-scope="astro-zmx5o2yq-1"],
+			[data-astro-transition-fallback="old"][data-astro-transition-scope="astro-zmx5o2yq-1"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }[data-astro-transition-fallback="new"] [data-astro-transition-scope="astro-zmx5o2yq-1"],
+			[data-astro-transition-fallback="new"][data-astro-transition-scope="astro-zmx5o2yq-1"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; }[data-astro-transition=back][data-astro-transition-fallback="old"] [data-astro-transition-scope="astro-zmx5o2yq-1"],
+			[data-astro-transition=back][data-astro-transition-fallback="old"][data-astro-transition-scope="astro-zmx5o2yq-1"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }[data-astro-transition=back][data-astro-transition-fallback="new"] [data-astro-transition-scope="astro-zmx5o2yq-1"],
+			[data-astro-transition=back][data-astro-transition-fallback="new"][data-astro-transition-scope="astro-zmx5o2yq-1"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; }</style><style>[data-astro-transition-scope="astro-flrieq7u-2"] { view-transition-name: time-zh-tw-ai-news-2026-12-10-anthropic-pretraining-delay; }@layer astro { ::view-transition-old(time-zh-tw-ai-news-2026-12-10-anthropic-pretraining-delay) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }::view-transition-new(time-zh-tw-ai-news-2026-12-10-anthropic-pretraining-delay) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; }[data-astro-transition=back]::view-transition-old(time-zh-tw-ai-news-2026-12-10-anthropic-pretraining-delay) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }[data-astro-transition=back]::view-transition-new(time-zh-tw-ai-news-2026-12-10-anthropic-pretraining-delay) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; } }[data-astro-transition-fallback="old"] [data-astro-transition-scope="astro-flrieq7u-2"],
+			[data-astro-transition-fallback="old"][data-astro-transition-scope="astro-flrieq7u-2"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }[data-astro-transition-fallback="new"] [data-astro-transition-scope="astro-flrieq7u-2"],
+			[data-astro-transition-fallback="new"][data-astro-transition-scope="astro-flrieq7u-2"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; }[data-astro-transition=back][data-astro-transition-fallback="old"] [data-astro-transition-scope="astro-flrieq7u-2"],
+			[data-astro-transition=back][data-astro-transition-fallback="old"][data-astro-transition-scope="astro-flrieq7u-2"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }[data-astro-transition=back][data-astro-transition-fallback="new"] [data-astro-transition-scope="astro-flrieq7u-2"],
+			[data-astro-transition=back][data-astro-transition-fallback="new"][data-astro-transition-scope="astro-flrieq7u-2"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; }</style><style>[data-astro-transition-scope="astro-ypafllf7-3"] { view-transition-name: site-title; }@layer astro { ::view-transition-old(site-title) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }::view-transition-new(site-title) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; }[data-astro-transition=back]::view-transition-old(site-title) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }[data-astro-transition=back]::view-transition-new(site-title) { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; } }[data-astro-transition-fallback="old"] [data-astro-transition-scope="astro-ypafllf7-3"],
+			[data-astro-transition-fallback="old"][data-astro-transition-scope="astro-ypafllf7-3"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }[data-astro-transition-fallback="new"] [data-astro-transition-scope="astro-ypafllf7-3"],
+			[data-astro-transition-fallback="new"][data-astro-transition-scope="astro-ypafllf7-3"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; }[data-astro-transition=back][data-astro-transition-fallback="old"] [data-astro-transition-scope="astro-ypafllf7-3"],
+			[data-astro-transition=back][data-astro-transition-fallback="old"][data-astro-transition-scope="astro-ypafllf7-3"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeOut; }[data-astro-transition=back][data-astro-transition-fallback="new"] [data-astro-transition-scope="astro-ypafllf7-3"],
+			[data-astro-transition=back][data-astro-transition-fallback="new"][data-astro-transition-scope="astro-ypafllf7-3"] { 
+	animation-duration: 180ms;
+	animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+	animation-fill-mode: both;
+	animation-name: astroFadeIn; }</style></head><body class="flex w-full flex-col items-center bg-transparent px-6 text-ink md:px-0 dark:text-ink-dark"><div class="pointer-events-none fixed inset-0 z-1 size-full site-noise opacity-6"></div><div data-tab-track class="relative z-2 flex w-full max-w-3xl min-w-0 flex-col"><div class="site-top" data-site-top><a class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-10 focus:bg-page focus:px-2 focus:py-1 dark:focus:bg-page-dark" href="#content">跳到內容</a><header class="flex w-full items-center justify-between pt-8"><a href="/potato/zh-tw/" aria-label="破忒頭的小站" class="inline-flex items-center"><span data-astro-transition-scope="astro-ypafllf7-3" class="inline-block font-title text-3xl leading-none" data-typed-title data-disable-theme-toggle-transition><span style="--letter-index:0">破</span><span style="--letter-index:1">忒</span><span style="--letter-index:2">頭</span><span style="--letter-index:3">的</span><span style="--letter-index:4">小</span><span style="--letter-index:5">站</span></span></a><div class="flex items-center gap-6"><a href="/potato/posts/ai-news-2026-12-10-anthropic-pretraining-delay/" hrefLang="zh" lang="zh" class="text-current" aria-label="zh" title="zh" data-astro-reload><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-languages" aria-hidden="true"><path d="m5 8 6 6"></path><path d="m4 14 6-6 2-3"></path><path d="M2 5h12"></path><path d="M7 2h1"></path><path d="m22 22-5-10-5 10"></path><path d="M14 18h6"></path></svg><span class="sr-only">zh</span></a><button type="button" id="theme-toggle" class="cursor-pointer" aria-label="Toggle theme" title="Toggle theme" data-umami-event="theme-toggle"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-sun dark:hidden" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></svg><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-moon hidden dark:block" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"></path></svg></button><script>
+  const themeMedia = matchMedia('(prefers-color-scheme: dark)')
+
+  function storeTheme(theme) {
+    try {
+      localStorage.setItem('theme', theme)
+    } catch {
+      // The chosen theme still applies for this page.
+    }
+  }
+
+  function applyTheme(theme) {
+    document.documentElement.classList.toggle('dark', theme === 'dark')
+    storeTheme(theme)
+  }
+
+  let themeTransition = 0
+
+  function toggleTheme(button) {
+    const next = document.documentElement.classList.contains('dark')
+      ? 'light'
+      : 'dark'
+    button.setAttribute('data-umami-event-theme', next)
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (!document.startViewTransition || reduce) {
+      applyTheme(next)
+      return
+    }
+    const root = document.documentElement
+    const id = ++themeTransition
+    root.setAttribute('data-theme-changing', '')
+    root.style.viewTransitionName = 'theme-toggle-transition'
+    const transition = document.startViewTransition(() => {
+      applyTheme(next)
+    })
+    const clear = () => {
+      if (id !== themeTransition) return
+      root.removeAttribute('data-theme-changing')
+      root.style.removeProperty('view-transition-name')
+    }
+    transition.finished.then(clear, clear)
+  }
+
+  if (!window.__themeToggleBound) {
+    window.__themeToggleBound = true
+
+    document.addEventListener('click', (event) => {
+      const button = event.target.closest('#theme-toggle')
+      if (!button) return
+      toggleTheme(button)
+    })
+
+    window.addEventListener('storage', (event) => {
+      if (event.key !== 'theme') return
+      const theme =
+        event.newValue === 'dark' || event.newValue === 'light'
+          ? event.newValue
+          : themeMedia.matches
+            ? 'dark'
+            : 'light'
+      document.documentElement.classList.toggle('dark', theme === 'dark')
+    })
+  }
+</script></div></header><nav aria-label="主導航" class="nav-scroll my-8 flex items-center gap-4 text-lg whitespace-nowrap"><a href="/potato/zh-tw/" class="shrink-0 underline-offset-4 hover:underline aria-[current=page]:underline"><span>首頁</span></a><a href="/potato/zh-tw/posts/" class="shrink-0 underline-offset-4 hover:underline aria-[current=page]:underline"><span>歸檔</span></a><a href="/potato/zh-tw/posts/tag/" class="shrink-0 underline-offset-4 hover:underline aria-[current=page]:underline"><span>標籤</span></a><a href="/potato/zh-tw/about/" class="shrink-0 underline-offset-4 hover:underline aria-[current=page]:underline"><span>關於</span></a></nav><script type="module">function e(){if(CSS.supports(`animation-timeline`,`scroll()`))return;let e=document.querySelector(`.nav-scroll`);if(!(e instanceof HTMLElement))return;let t=[...e.querySelectorAll(`:scope > a`)],n=t[0],r=t.at(-1);if(!n||!r||n===r)return;let i=new IntersectionObserver(t=>{for(let{target:r,intersectionRatio:i}of t)e.classList.toggle(r===n?`more-start`:`more-end`,i<1)},{root:e,threshold:1,rootMargin:`1px`});i.observe(n),i.observe(r)}e(),document.addEventListener(`astro:page-load`,e);</script></div><div data-tab-pane class="flex min-w-0 flex-col"><main id="content" tabindex="-1" class="min-w-0"><article class="prose dark:prose-invert w-full max-w-3xl"><div class="flex flex-col gap-2"><h2 class="my-0! text-3xl font-semibold"><span data-astro-transition-scope="astro-zmx5o2yq-1" class="inline-block w-fit max-w-full" data-disable-theme-toggle-transition>Anthropic 把下一代模型預訓練推遲到明年 1 月，旗艦更新週期從 60 天拉長到 100 天</span></h2><div class="not-prose mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted dark:text-muted-soft"><span> 作者 破忒頭 </span><span aria-hidden="true">·</span><span>收錄於 <a href="/potato/zh-tw/posts/category/ai-新聞/" class="text-accent no-underline hover:text-accent-hover dark:text-accent-dark dark:hover:text-accent-dark-hover">AI 新聞</a></span><span aria-hidden="true">·</span><span data-astro-transition-scope="astro-flrieq7u-2" class="inline-block w-fit" data-disable-theme-toggle-transition><time datetime="2026-12-10">2026-12-10</time></span><span>· 閱讀約 4 分鐘</span></div></div><div class="my-6"><div id="post-content"><p>前沿模型的釋出時間表正在變慢。Anthropic 執行長達里奧·阿莫迪（Dario Amodei）表示，公司已將下一代模型的預訓練推遲至少六週，從 11 月挪到明年 1 月，目的是騰出時間「改善模型權重的安全防護和對齊質量」。</p>
+<h2 id="推遲的不只是時間">推遲的不只是時間</h2>
+<p>這次調整伴隨著組織重心的轉移：超過 100 名從事強化學習、預訓練等技術工作的員工被調配到安全、監控與防護相關的工作上。阿莫迪同時公開呼籲用立法手段放慢前沿競賽的節奏。</p>
+<p>把這幾件事連起來看，邏輯是自洽的：如果一家公司認為最前沿的能力可能帶來自己無法充分評估的風險，那麼它要麼放慢，要麼在放慢的同時要求競爭對手也放慢。前者是公司決策，後者是政策訴求，兩者互為條件。</p>
+<h2 id="行業節奏的整體變化">行業節奏的整體變化</h2>
+<p>據公開梳理，旗艦模型的更新週期已經從約 60 天延長到 100 天左右，與「預訓練推遲六週」的方向基本吻合。同期也有報道提到，OpenAI 暫停了部分原定於 8 月和 9 月的訓練計劃；另一側，受算力約束影響，國內公司的迭代速度也慢了一步。</p>
+<p>值得注意的是，這種放緩並沒有演變成停擺。兩家公司仍在推出新模型，原因也很現實——Google 和 Meta 的競爭壓力還在，誰先停下來誰就可能丟掉開發者和企業客戶。</p>
+<h2 id="安全減速怎麼驗證">「安全減速」怎麼驗證</h2>
+<p>對普通使用者來說，幾乎無法直接驗證一家公司是否真的因為安全而減速。可觀察的間接訊號有幾個：</p>
+<ul>
+<li><strong>技術報告的細節</strong>：是否公開了評測方法、失敗模式和部署後的監控機制，而不只是結論。</li>
+<li><strong>釋出後行為</strong>：上線後是否出現快速撤回、限制訪問或降低能力的情況。</li>
+<li><strong>人員結構</strong>：安全與監控團隊的規模是否隨能力同步擴張。</li>
+<li><strong>外部審計</strong>：是否有獨立第三方參與評估，而不是完全自評。</li>
+</ul>
+<p>這幾條都不構成證明，但比一句「我們很重視安全」更有資訊量。</p>
+<h2 id="對使用方的實際影響">對使用方的實際影響</h2>
+<p>模型換代變慢，對企業其實是好訊息：依賴的介面和能力集更穩定，遷移與重新評測的成本下降。合理的應對是把「模型版本」當成一個需要管理的依賴項——記錄每個版本在自有任務上的表現，換代時用同一批用例迴歸，而不是每次釋出會就匆忙切換。</p>
+<h2 id="參考">參考</h2>
+<ul>
+<li><a href="https://techcrunch.com/2026/11/30/anthropic-delays-its-next-ai-model-as-amodei-calls-for-laws-to-slow-the-frontier/">Anthropic delays its next AI model as Amodei calls for laws to slow the frontier</a></li>
+<li><a href="https://www.36kr.com/p/4102181364696579">達里奧有幾個師？（旗艦模型更新週期變化）</a></li>
+<li><a href="https://www.swissinfo.ch/chi/openai%E3%80%81anthropic%E6%8F%AD%E5%90%84%E8%87%AAai%E7%99%BC%E5%B1%95%E8%A8%88%E9%80%9F%E6%8C%87%E6%A8%99-%E7%82%BA%E5%AE%89%E5%85%A8%E7%9B%A1%E5%8A%9B/92508046">OpenAI、Anthropic 揭各自 AI 發展計速指標</a></li>
+</ul>
+</div></div><div class="space-x-3 pb-10 text-sm text-muted dark:text-muted-dark"><a href="/potato/zh-tw/posts/tag/ai/" class="inline-block no-underline hover:scale-105">#AI</a><a href="/potato/zh-tw/posts/tag/安全對齊/" class="inline-block no-underline hover:scale-105">#安全對齊</a><a href="/potato/zh-tw/posts/tag/前沿模型/" class="inline-block no-underline hover:scale-105">#前沿模型</a></div></article><a href="/potato/zh-tw/posts/" data-return-to-post-list class="mt-8 inline-block text-sm text-muted underline-offset-4 hover:underline dark:text-muted-soft">← 返回列表</a><div class="toc-container" id="toc" data-astro-cid-y2enqxn2><nav class="toc-nav" aria-label="目錄" data-astro-cid-y2enqxn2><ul class="toc-list" data-astro-cid-y2enqxn2><li class="toc-item toc-level-0" data-astro-cid-y2enqxn2><a href="#content" class="toc-link toc-title" data-text="回到頂部" data-astro-cid-y2enqxn2>回到頂部</a></li><li class="toc-item toc-level-1" data-astro-cid-y2enqxn2><a href="#推遲的不只是時間" class="toc-link" data-text="推遲的不只是時間" data-astro-cid-y2enqxn2>推遲的不只是時間</a></li><li class="toc-item toc-level-1" data-astro-cid-y2enqxn2><a href="#行業節奏的整體變化" class="toc-link" data-text="行業節奏的整體變化" data-astro-cid-y2enqxn2>行業節奏的整體變化</a></li><li class="toc-item toc-level-1" data-astro-cid-y2enqxn2><a href="#安全減速怎麼驗證" class="toc-link" data-text="「安全減速」怎麼驗證" data-astro-cid-y2enqxn2>「安全減速」怎麼驗證</a></li><li class="toc-item toc-level-1" data-astro-cid-y2enqxn2><a href="#對使用方的實際影響" class="toc-link" data-text="對使用方的實際影響" data-astro-cid-y2enqxn2>對使用方的實際影響</a></li><li class="toc-item toc-level-1" data-astro-cid-y2enqxn2><a href="#參考" class="toc-link" data-text="參考" data-astro-cid-y2enqxn2>參考</a></li></ul></nav></div><script type="module">var e=window.matchMedia(`(prefers-reduced-motion: reduce)`);function t(t){let n=e.matches?`auto`:`smooth`,r=t.scrollIntoView({behavior:n,block:`start`});return r instanceof Promise?r:new Promise(e=>{let t=0,n=()=>{window.clearTimeout(t),window.removeEventListener(`scrollend`,n),window.removeEventListener(`scroll`,r),e()},r=()=>{window.clearTimeout(t),t=window.setTimeout(n,100)};window.addEventListener(`scrollend`,n,{once:!0}),window.addEventListener(`scroll`,r,{passive:!0}),t=window.setTimeout(n,100)})}function n(e){if(e.dataset.bound)return;e.dataset.bound=`true`;let n=Array.from(e.querySelectorAll(`.toc-link`)).filter(e=>!e.classList.contains(`toc-title`)).flatMap(e=>{let t=decodeURIComponent((e.getAttribute(`href`)??``).slice(1)),n=t?document.getElementById(t):null;return n?[{id:t,heading:n,link:e}]:[]});function r(){let e=n[0];for(let t of n)t.heading.getBoundingClientRect().top<=120&&(e=t);for(let t of n)t.link.classList.toggle(`active`,t===e)}let i=!1,a=()=>{e.isConnected?i||(i=!0,requestAnimationFrame(()=>{r(),i=!1})):window.removeEventListener(`scroll`,a)};window.addEventListener(`scroll`,a,{passive:!0}),r();let o=0;e.addEventListener(`click`,async e=>{if(!(e.target instanceof Element))return;let n=e.target.closest(`a.toc-link`);if(!n)return;let r=n.getAttribute(`href`)??``;if(!r.startsWith(`#`))return;let i=decodeURIComponent(r.slice(1)),a=i?document.getElementById(i):null;if(!a)return;e.preventDefault();let s=++o;a.hasAttribute(`tabindex`)||a.setAttribute(`tabindex`,`-1`),history.state?.postListFrom?history.replaceState(history.state,``,r):history.pushState(null,``,r),await t(a),s===o&&a.focus({preventScroll:!0})})}function r(){let e=document.querySelector(`.toc-nav`);e&&n(e)}r(),document.addEventListener(`astro:page-load`,r);</script></main><footer class="mt-8 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 pb-8 text-sm text-muted dark:text-muted-dark"><p class="flex flex-wrap items-center gap-x-2"><span>&copy; 2026</span><span aria-hidden="true">·</span><span>破忒頭</span><span aria-hidden="true">·</span><time data-footer-clock datetime="2026-12-10T02:32:37.372Z" aria-label="目前時間" class="tabular-nums">10:32</time></p><p class="flex flex-wrap items-baseline gap-x-1.5"><span data-footer-quote>想不清楚的時候，先寫一版。</span></p></footer><script>(function(){const lines = ["把問題拆小，答案就會自己露出來。","先讓它跑起來，再讓它跑得好看。","寫下來，才算真的想明白。","能重現的問題，才有資格叫問題。","慢一點，但別停。","工具會換，習慣會留下。","程式碼是寫給人看的，碰巧能在機器上跑。","想不清楚的時候，先寫一版。","今天沒弄懂，明天接著弄。","留一點餘地給意外。"];
+
+  function updateFooter() {
+    const now = new Date()
+    const clock = document.querySelector('[data-footer-clock]')
+    if (clock) {
+      clock.textContent = new Intl.DateTimeFormat('zh-CN', {
+        timeZone: 'Asia/Shanghai',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+      }).format(now)
+    }
+    const quote = document.querySelector('[data-footer-quote]')
+    if (quote) {
+      const day = Math.floor((now.getTime() + 8 * 3600 * 1000) / 86400000)
+      const index = ((day % lines.length) + lines.length) % lines.length
+      quote.textContent = lines[index]
+    }
+  }
+
+  updateFooter()
+  document.addEventListener('astro:page-load', updateFooter)
+  window.setInterval(updateFooter, 30000)
+})();</script></div></div><dialog id="image-viewer" closedby="any" aria-label="圖片"><button type="button" autofocus aria-label="關閉"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button><img alt=""></dialog><script type="module">function e(){let e=document.querySelector(`#image-viewer`);return e instanceof HTMLDialogElement?e:null}function t(e){let t=e.querySelector(`img`);return t instanceof HTMLImageElement?t:null}function n(e,t,n=1){let r=(window.innerWidth-t.width*n)/2-t.left,i=(window.innerHeight-t.height*n)/2-t.top;e.style.top=`${t.top}px`,e.style.left=`${t.left}px`,e.style.width=`${t.width}px`,e.style.height=`${t.height}px`,e.style.transform=`translate(${r}px, ${i}px) scale(${n})`}function r(r){let i=e(),a=i&&t(i);if(!i||!a||i.open)return;let o=r.getBoundingClientRect();a.src=r.currentSrc||r.src,a.alt=r.alt,a.style.transition=`none`,n(a,o),i.showModal();let s=Math.min(window.innerWidth*(window.innerWidth<768?.92:.86)/o.width,window.innerHeight*.86/o.height);requestAnimationFrame(()=>{a.style.transition=`transform 0.3s ease`,n(a,o,s)})}function i(){let t=e();t?.open&&t.close()}function a(){let n=e();if(!n||n.dataset.bound)return;n.dataset.bound=`true`;let r=t(n),a=n.querySelector(`button`);if(a?.addEventListener(`click`,e=>{e.stopPropagation(),i()}),n.addEventListener(`click`,e=>{e.target!==a&&i()}),n.addEventListener(`close`,()=>{r&&(r.style.transform=``,r.removeAttribute(`src`))}),!(`closedBy`in HTMLDialogElement.prototype)){let e=!1,t=e=>{let t=r?.getBoundingClientRect();return!t||e.clientX<t.left||e.clientX>t.right||e.clientY<t.top||e.clientY>t.bottom};n.addEventListener(`pointerdown`,n=>{e=t(n)}),n.addEventListener(`pointerup`,n=>{e&&t(n)&&i()})}}function o(e){return e.closest(`.prose`)!==null&&e.complete&&e.naturalWidth>=100&&e.naturalHeight>=100}document.addEventListener(`click`,e=>{let t=e.target;t instanceof HTMLImageElement&&o(t)&&(e.preventDefault(),r(t))}),document.addEventListener(`keydown`,e=>{let t=e.target;t instanceof HTMLImageElement&&o(t)&&(e.key===`Enter`||e.key===` `)&&(e.preventDefault(),r(t))});function s(){for(let e of document.querySelectorAll(`.prose img`)){if(!(e instanceof HTMLImageElement))continue;let t=()=>{o(e)&&(e.tabIndex=0)};e.complete?t():e.addEventListener(`load`,t,{once:!0})}}a(),s(),document.addEventListener(`astro:page-load`,()=>{a(),s()});</script><span hidden data-code-copy-labels data-copy="複製程式碼" data-copied="已複製"></span><script type="module">var e=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-2 1-4 2-4h10c1.1 0 2 .9 2 2"></path></svg>`;function t(){let e=document.querySelector(`[data-code-copy-labels]`);return{copy:e?.getAttribute(`data-copy`)??`Copy code`,copied:e?.getAttribute(`data-copied`)??`Copied`}}async function n(e){try{return await navigator.clipboard.writeText(e),!0}catch{}let t=document.createElement(`textarea`);t.value=e,t.setAttribute(`readonly`,``),t.style.position=`fixed`,t.style.top=`-9999px`,document.body.append(t),t.select();let n=!1;try{n=document.execCommand(`copy`)}catch{n=!1}return t.remove(),n}function r(){let r=t();for(let t of document.querySelectorAll(`article.prose pre`)){if(!(t instanceof HTMLElement)||t.dataset.copyReady)continue;let i=t.querySelector(`code`);if(!(i instanceof HTMLElement))continue;t.dataset.copyReady=`true`;let a=document.createElement(`div`);a.className=`code-block`,t.replaceWith(a),a.append(t);let o=document.createElement(`button`);o.type=`button`,o.className=`code-copy`,o.setAttribute(`aria-label`,r.copy),o.title=r.copy,o.innerHTML=e,o.addEventListener(`click`,async()=>{await n(i.textContent??``)&&(o.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>`,o.classList.add(`is-copied`),o.setAttribute(`aria-label`,r.copied),o.title=r.copied,window.setTimeout(()=>{o.innerHTML=e,o.classList.remove(`is-copied`),o.setAttribute(`aria-label`,r.copy),o.title=r.copy},1600))}),a.append(o)}}r(),document.addEventListener(`astro:page-load`,r);</script><button type="button" data-back-to-top class="back-to-top" aria-label="回到頂部" title="回到頂部">回頂部</button><script type="module">function e(){let e=document.querySelector(`[data-back-to-top]`);e instanceof HTMLElement&&e.classList.toggle(`is-visible`,window.scrollY>480)}function t(){let t=document.querySelector(`[data-back-to-top]`);t instanceof HTMLElement&&!t.dataset.bound&&(t.dataset.bound=`true`,t.addEventListener(`click`,()=>{let e=window.matchMedia(`(prefers-reduced-motion: reduce)`).matches;window.scrollTo({top:0,behavior:e?`auto`:`smooth`})})),e()}t(),document.addEventListener(`astro:page-load`,t),window.addEventListener(`scroll`,e,{passive:!0});</script><script type="module" src="/potato/_astro/SwipeNav.astro_astro_type_script_index_0_lang.DxVA9GWN.js"></script><script>
+      function markStuck() {
+        const top = document.querySelector('[data-site-top]')
+        if (!(top instanceof HTMLElement)) return
+        top.classList.toggle('is-stuck', window.scrollY > 8)
+      }
+
+      markStuck()
+      document.addEventListener('astro:page-load', markStuck)
+      window.addEventListener('scroll', markStuck, { passive: true })
+    </script></body></html><script type="module">document.addEventListener(`astro:before-swap`,e=>{e.navigationType===`push`&&e.sourceElement?.matches(`[data-post-link]`)&&e.newDocument.querySelector(`[data-return-to-post-list]`)&&document.addEventListener(`astro:after-swap`,()=>{history.replaceState({...history.state,postListFrom:e.from.href},``)},{once:!0})}),document.addEventListener(`astro:page-load`,()=>{let e=document.querySelector(`[data-return-to-post-list]`),t=history.state?.postListFrom;e&&typeof t==`string`&&(e.href=t)}),document.addEventListener(`click`,e=>{if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||!(e.target instanceof Element))return;let t=e.target.closest(`[data-return-to-post-list], .nav-scroll a`);t&&t.href===history.state?.postListFrom&&(e.preventDefault(),history.back())},!0);</script>
