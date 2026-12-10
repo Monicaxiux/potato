@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { markdownToHtml } from 'satteri'
-import { deletePost, fetchMain, listPosts, publish } from './publish.mjs'
+import { createTerm, deletePost, deleteTerm, fetchMain, listPosts, listTerms, publish } from './publish.mjs'
 
 const port = Number(process.env.STUDIO_PORT || 4783)
 const host = `127.0.0.1:${port}`
@@ -9,6 +9,7 @@ const files = new Map([
   ['/', ['index.html', 'text/html']],
   ['/index.html', ['index.html', 'text/html']],
   ['/studio.js', ['studio.js', 'text/javascript']],
+  ['/terms.js', ['terms.js', 'text/javascript']],
   ['/studio.css', ['studio.css', 'text/css']],
   ['/favicon.svg', ['../../public/favicon.svg', 'image/svg+xml']],
 ])
@@ -83,9 +84,11 @@ createServer(async (req, res) => {
       return res.end(content)
     }
     if (path === '/api/posts' && req.method === 'GET') {
-      return res.end(JSON.stringify({ posts: await listPosts() }))
+      const posts = await listPosts()
+      return res.end(JSON.stringify({ posts, terms: await listTerms(posts) }))
     }
-    if (!['/api/preview', '/api/publish', '/api/delete'].includes(path)) fail(404, '页面不存在。')
+    const actions = { '/api/publish': publish, '/api/delete': deletePost, '/api/create-term': createTerm, '/api/delete-term': deleteTerm }
+    if (path !== '/api/preview' && !Object.hasOwn(actions, path)) fail(404, '页面不存在。')
     if (req.method !== 'POST') fail(405, '此操作需要 POST 请求。')
     if (req.headers.origin !== `http://${host}`) fail(403, '请从本机工作台操作。')
     const data = await readJson(req)
@@ -97,7 +100,7 @@ createServer(async (req, res) => {
     if (publishing) fail(409, '正在更新博客，请稍后重试。')
     publishing = true
     try {
-      const result = await (path === '/api/delete' ? deletePost(data) : publish(data))
+      const result = await actions[path](data)
       res.end(JSON.stringify(result))
     } finally {
       publishing = false

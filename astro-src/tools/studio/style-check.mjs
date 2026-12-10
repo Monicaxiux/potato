@@ -4,7 +4,12 @@ import assert from 'node:assert/strict'
 const origin = 'http://127.0.0.1:4783'
 const page = await fetch(origin)
 assert.equal(page.status, 200)
-assert.match(await page.text(), /href="\/blog\.css"/)
+const html = await page.text()
+assert.match(html, /href="\/blog\.css"/)
+const manager = html.match(/<dialog id="post-manager"[\s\S]*?<\/dialog>/)?.[0]
+assert.ok(manager)
+assert.match(manager, /<header[\s\S]*id="close-manager"[\s\S]*id="post-search"[\s\S]*<\/header>/)
+assert.match(manager, /<footer[\s\S]*id="post-pager"[\s\S]*<\/footer>/)
 
 const styles = await fetch(origin + '/blog.css')
 assert.equal(styles.status, 200)

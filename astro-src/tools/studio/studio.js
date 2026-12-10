@@ -1,5 +1,7 @@
+import { setupTerms } from './terms.js'
+
 const $ = (id) => document.getElementById(id)
-const fields = ['title', 'body', 'category', 'tags', 'description', 'slug']
+const fields = ['title', 'body', 'description']
 const draftKey = 'potato.studio.draft.v1'
 const body = $('body')
 const frame = $('preview-frame')
@@ -33,13 +35,14 @@ themeButton.addEventListener('click', () => {
 let receipt = null
 let pushing = false
 let previewRequest = 0
+const terms = setupTerms({ post, changed, loadPosts })
 
 const now = new Date()
 $('today').dateTime = now.toLocaleDateString('sv-SE')
 $('today').textContent = now.toLocaleDateString('sv-SE')
 
 function values() {
-  return Object.fromEntries(fields.map(id => [id, $(id).value]))
+  return { ...Object.fromEntries(fields.map(id => [id, $(id).value])), ...terms.values() }
 }
 
 function showSaved(message, problem = false) {
@@ -97,6 +100,7 @@ try {
   const draft = JSON.parse(localStorage.getItem(draftKey))
   if (draft?.data) {
     for (const id of fields) if (typeof draft.data[id] === 'string') $(id).value = draft.data[id]
+    terms.restore(draft.data)
     savedAt(new Date(draft.time))
     if (typeof draft.receipt?.commit === 'string' && /^https?:\/\//.test(draft.receipt.url)) {
       receipt = draft.receipt
@@ -150,10 +154,20 @@ async function request(path, options) {
   return result
 }
 
-function post(path, data) {
-  return request(path, {
+async function post(path, data) {
+  const result = await request(path, {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data),
   })
+  if (!result.queued) return result
+  const queued = '已进入发布队列，GitHub Actions 开始处理后会自动更新。'
+  const status = path === '/api/publish' ? $('result') : path === '/api/delete' ? $('manager-status') : $('term-manager-status')
+  status.textContent = queued
+  for (let attempt = 0; attempt < 120; attempt++) {
+    await new Promise(resolve => setTimeout(resolve, 5000))
+    const progress = await request('/api/jobs/' + result.queued)
+    if (!progress.pending) return progress
+  }
+  throw new Error('任务仍在队列中。请稍后刷新文章列表，确认发布结果。')
 }
 
 async function setPreview(active) {
@@ -169,12 +183,13 @@ async function setPreview(active) {
   hint.textContent = body.value.trim() ? '正在生成预览…' : '写下正文后，可以在这里查看排版。'
   if (!body.value.trim()) return
   try {
-    const { html } = await post('/api/preview', { body: body.value })
+    const { html, stylesheet } = await post('/api/preview', { body: body.value })
     if (request !== previewRequest) return
     const theme = document.documentElement.classList.contains('dark') ? ' dark' : ''
+    const styles = new URL(stylesheet || '/blog.css', location.origin)
     frame.srcdoc = `<!doctype html><html lang="zh-CN" class="handwriting${theme}"><head><meta charset="utf-8">
-      <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${location.origin} 'unsafe-inline'; font-src ${location.origin} data:; img-src https: data:; form-action 'none'; base-uri 'none'">
-      <link rel="stylesheet" href="${location.origin}/blog.css">
+      <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${styles.origin} 'unsafe-inline'; font-src ${styles.origin} data:; img-src https: data:; form-action 'none'; base-uri 'none'">
+      <link rel="stylesheet" href="${styles.href}">
       <style>body{padding:0 .25rem 1rem 0}.prose>:first-child{margin-top:0}.prose pre{overflow-x:auto}
       .prose table{display:block;overflow-x:auto}</style></head>
       <body><article class="prose dark:prose-invert">${html}</article></body></html>`
@@ -191,13 +206,15 @@ function lock(locked) {
   pushing = locked
   for (const id of fields) $(id).readOnly = locked
   for (const button of document.querySelectorAll('[data-format], #publish')) button.disabled = locked
+  terms.setLocked(locked)
   $('publish').setAttribute('aria-busy', String(locked))
 }
 
 $('publish').addEventListener('click', async () => {
   if (pushing) return
   if (receipt) {
-    for (const id of fields) $(id).value = id === 'category' ? '折腾' : ''
+    for (const id of fields) $(id).value = ''
+    terms.restore({})
     changed()
     setPreview(false)
     $('title').focus()
@@ -213,19 +230,22 @@ $('publish').addEventListener('click', async () => {
       return
     }
   }
-  const data = values()
-  data.tags = [...new Set(data.tags.split(/[,，、]/).map(tag => tag.trim()).filter(Boolean))]
-  saveDraft()
   lock(true)
+  if (!await terms.commitInputs()) {
+    lock(false)
+    return
+  }
+  const data = values()
+  saveDraft()
   $('publish').querySelector('span').textContent = '正在发布…'
   feedback('正在构建博客并推送，请稍候。')
   try {
     const result = await post('/api/publish', data)
     if (typeof result.commit !== 'string' || !/^https?:\/\//.test(result.url)) throw new Error('服务没有返回文章地址，请重试确认推送结果。')
     receipt = result
-    showReceipt()
     saveDraft()
-    void loadPosts()
+    await loadPosts()
+    showReceipt()
   } catch (error) {
     feedback('发布失败。' + error.message)
     $('publish').querySelector('span').textContent = '重新发布'
@@ -239,11 +259,17 @@ const manager = $('post-manager')
 const postList = $('published-posts')
 const managerStatus = $('manager-status')
 const postListStatus = $('post-list-status')
+const searchPosts = $('post-search')
+const previousPosts = $('previous-posts')
+const nextPosts = $('next-posts')
+const pageSize = 10
+let publishedPosts = []
+let postPage = 1
 let deleting = false
 let listRequest = 0
 let postSnapshot
 
-async function removePost(article, row) {
+async function removePost(article) {
   if (!window.confirm(`删除《${article.title}》并更新博客？`)) return
   deleting = true
   $('post-controls').disabled = true
@@ -251,50 +277,81 @@ async function removePost(article, row) {
   managerStatus.textContent = `正在删除《${article.title}》并推送，请稍候。`
   try {
     const { commit } = await post('/api/delete', { path: article.path, blob: article.blob })
-    row.remove()
+    publishedPosts = publishedPosts.filter(post => post.path !== article.path)
+    renderPosts()
     managerStatus.textContent = `已删除《${article.title}》并推送 ${commit.slice(0, 7)}。GitHub Pages 更新后生效。`
   } catch (error) {
     managerStatus.textContent = '删除失败。' + error.message
   } finally {
     deleting = false
+    await loadPosts()
     $('post-controls').disabled = false
     $('close-manager').disabled = false
     $('close-manager').focus()
-    void loadPosts()
   }
+}
+
+function renderPosts() {
+  const terms = searchPosts.value.toLowerCase().trim().split(/\s+/).filter(Boolean)
+  const matches = publishedPosts.filter(article => {
+    const text = `${article.title} ${article.path.split('/zh/')[1]} ${article.date}`.toLowerCase()
+    return terms.every(term => text.includes(term))
+  })
+  const lastPage = Math.max(1, Math.ceil(matches.length / pageSize))
+  postPage = Math.min(postPage, lastPage)
+  const start = (postPage - 1) * pageSize
+  postList.replaceChildren(...matches.slice(start, start + pageSize).map(article => {
+    const row = document.createElement('li')
+    const title = document.createElement('div')
+    const info = document.createElement('small')
+    const button = document.createElement('button')
+    title.textContent = article.title
+    info.textContent = [article.date, article.path.split('/zh/')[1]].filter(Boolean).join(' · ')
+    title.append(info)
+    button.type = 'button'
+    button.className = 'delete-post'
+    button.textContent = '删除'
+    button.setAttribute('aria-label', `删除《${article.title}》`)
+    button.addEventListener('click', () => removePost(article))
+    row.append(title, button)
+    return row
+  }))
+  postListStatus.textContent = matches.length ? '' : terms.length ? '没有找到匹配的文章。' : '暂无已发布文章。'
+  $('post-count').textContent = terms.length ? `找到 ${matches.length} 篇` : `共 ${matches.length} 篇`
+  $('post-pager').hidden = lastPage === 1
+  $('post-page').textContent = `${postPage} / ${lastPage}`
+  previousPosts.disabled = postPage === 1
+  nextPosts.disabled = postPage === lastPage
 }
 
 async function loadPosts() {
   if (deleting) return
   const id = ++listRequest
   try {
-    const { posts } = await request('/api/posts')
+    const { posts, terms: catalog } = await request('/api/posts')
     if (id !== listRequest || deleting) return
+    if (catalog) terms.receive(catalog)
     const snapshot = JSON.stringify(posts)
     if (snapshot === postSnapshot) return
     postSnapshot = snapshot
-    postList.replaceChildren(...posts.map(article => {
-      const row = document.createElement('li')
-      const title = document.createElement('div')
-      const info = document.createElement('small')
-      const button = document.createElement('button')
-      title.textContent = article.title
-      info.textContent = [article.date, article.path.split('/zh/')[1]].filter(Boolean).join(' · ')
-      title.append(info)
-      button.type = 'button'
-      button.className = 'delete-post'
-      button.textContent = '删除'
-      button.setAttribute('aria-label', `删除《${article.title}》`)
-      button.addEventListener('click', () => removePost(article, row))
-      row.append(title, button)
-      return row
-    }))
-    postListStatus.textContent = posts.length ? '' : '暂无已发布文章。'
+    publishedPosts = posts
+    renderPosts()
   } catch {
     if (id === listRequest && !postSnapshot) postListStatus.textContent = '暂时读不到文章列表，工作台会自动重试。'
   }
 }
 
+function showPostsPage(page) {
+  postPage = page
+  renderPosts()
+  postList.closest('.manager-content').scrollTop = 0
+}
+
+searchPosts.addEventListener('input', () => {
+  if (postSnapshot) showPostsPage(1)
+})
+previousPosts.addEventListener('click', () => showPostsPage(postPage - 1))
+nextPosts.addEventListener('click', () => showPostsPage(postPage + 1))
 $('manage').addEventListener('click', () => manager.showModal())
 void loadPosts()
 setInterval(() => {

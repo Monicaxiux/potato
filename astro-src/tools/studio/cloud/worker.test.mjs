@@ -1,0 +1,106 @@
+import assert from 'node:assert/strict'
+import { generateKeyPairSync, sign } from 'node:crypto'
+import app, { runMutation, snapshot } from './worker.mjs'
+
+const issuer = 'https://studio-test.cloudflareaccess.com'
+const origin = 'https://studio-test.workers.dev'
+const blog = 'https://monicaxiux.github.io/potato/'
+const owner = 'editor@example.com'
+const asset = 'workbench'
+const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 })
+const kid = 'test'
+const jwk = { ...publicKey.export({ format: 'jwk' }), kid }
+const env = {
+  ACCESS_ISSUER: issuer,
+  ACCESS_AUDIENCE: 'test-audience',
+  ACCESS_EMAIL: owner,
+  BLOG_STYLESHEET: blog + 'test.css',
+  RUNNER_AUDIENCE: 'runner',
+  RUNNER_SECRET: 'test-only-private-runner',
+  ASSETS: { fetch: async () => new Response(asset) },
+  DB: { prepare: query => ({
+    all: async () => ({ results: [] }),
+    first: async () => query.includes('studio_snapshot') ? { data: JSON.stringify(seed), head } : null,
+    bind: (...values) => ({
+      run: async () => {
+        assert.match(query, /INSERT OR IGNORE INTO studio_jobs/)
+        assert.equal(values[1], 'publish')
+        return { meta: { changes: 1 } }
+      },
+    }),
+  }) },
+}
+const head = 'a'.repeat(40)
+const post = 'astro-src/src/content/blog/zh/已有文章.md'
+const sha = 'b'.repeat(40)
+const seed = [{title:'已有文章',date:'2026-12-10',path:post,blob:sha,category:'折腾',tags:['Astro']}]
+let commitParents
+let pendingTree
+let switched
+globalThis.fetch = async (url, options) => {
+  const target = new URL(url)
+  if (target.origin === issuer) return Response.json({ keys: [jwk] })
+  const body = options?.body ? JSON.parse(options.body) : null
+  assert.equal(target.origin, 'https://api.github.com')
+  assert.equal(options.headers.Authorization, 'Bearer test-only')
+  if (target.pathname.endsWith('/git/ref/heads/main')) return Response.json({ object: { sha: head } })
+  if (target.pathname.endsWith('/git/commits/' + head)) return Response.json({ tree: { sha } })
+  if (target.pathname.endsWith('/git/trees/' + sha)) return Response.json({ tree: [{ path: post, sha, type: 'blob', mode: '100644' }] })
+  if (target.pathname === '/graphql') {
+    assert.ok(body.query.includes(head + ':' + post))
+    return Response.json({ data: { repository: { p0: { oid: sha, text: '---\ntitle: 已有文章\ncategory: 折腾\ntags: [Astro]\npubDate: 2026-12-10\n---\n正文' } } } })
+  }
+  if (target.pathname.endsWith('/git/trees')) {
+    pendingTree = body.tree
+    return Response.json({ sha })
+  }
+  if (target.pathname.endsWith('/git/commits')) {
+    commitParents = body.parents
+    return Response.json({ sha: 'c'.repeat(40) })
+  }
+  if (target.pathname.endsWith('/git/refs/heads/main')) {
+    switched = body
+    return Response.json({ object: { sha: body.sha } })
+  }
+  throw new Error('Unexpected GitHub API request')
+}
+
+function accessToken(email = owner, audience = env.ACCESS_AUDIENCE) {
+  const header = Buffer.from(JSON.stringify({ alg: 'RS256', kid })).toString('base64url')
+  const claims = { aud: [audience], iss: issuer, email, exp: Date.now() / 1000 + 120 }
+  const payload = Buffer.from(JSON.stringify(claims)).toString('base64url')
+  const body = header + '.' + payload
+  return body + '.' + sign('RSA-SHA256', Buffer.from(body), privateKey).toString('base64url')
+}
+
+async function request(path, data, token = accessToken(), from = origin) {
+  return app.fetch(new Request(origin + path, {
+    method: data ? 'POST' : 'GET',
+    headers: { 'Cf-Access-Jwt-Assertion': token, 'Content-Type': 'application/json', Origin: from },
+    body: data ? JSON.stringify(data) : undefined,
+  }), env)
+}
+
+assert.equal((await app.fetch(new Request(origin), env)).status, 403)
+assert.equal((await request('/studio.js', null, accessToken('guest@example.com'))).status, 403)
+assert.equal((await request('/', null, accessToken() + 'spoofed')).status, 403)
+assert.equal(await (await request('/')).text(), asset)
+assert.equal((await request('/api/publish', { title: 'test', body: 'text' }, accessToken(), 'https://another.example')).status, 403)
+assert.match((await (await request('/api/preview', { body: '**正文**' })).json()).html, /<strong>正文<\/strong>/)
+const items = await (await request('/api/posts')).json()
+assert.deepEqual(items.terms.tags, [{ name: 'Astro', count: 1 }])
+assert.equal(items.posts[0].blob, sha)
+const queued = await (await request('/api/publish', { title: '新文章', body: '文章正文' })).json()
+assert.match(queued.queued, /^[a-f0-9-]{36}$/)
+assert.equal((await app.fetch(new Request(origin + '/api/runner', { headers: {
+  'Cf-Access-Jwt-Assertion': accessToken(owner, env.RUNNER_AUDIENCE), Authorization: 'Bearer ' + env.RUNNER_SECRET,
+} }), env)).status, 200)
+assert.equal((await request('/api/runner')).status, 403)
+assert.deepEqual((await snapshot('test-only')).posts, seed)
+const receipt = await runMutation('publish', { title: '新文章', body: '文章正文' }, 'test-only')
+assert.equal(receipt.url, blog + 'posts/' + encodeURIComponent('新文章') + '/')
+assert.deepEqual(commitParents, [head])
+assert.equal(pendingTree[0].path, 'astro-src/src/content/blog/zh/新文章.md')
+assert.equal(switched.force, false)
+assert.equal((await request('/api/delete', { path: post, blob: 'c'.repeat(40) })).status, 409)
+console.log('通过：签名登录校验、预览、文章列表、限定仓库的发布和防止覆盖新提交')

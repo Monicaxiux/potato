@@ -1,0 +1,22 @@
+{
+  "name": "potato-writing-studio",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-10",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./.assets",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "potato-writing-studio",
+      "database_id": "68afc069-fa21-440e-a2e2-6276631e4574"
+    }
+  ],
+  "vars": {
+    "BLOG_STYLESHEET": "https://monicaxiux.github.io/potato/_astro/Layout.C1rjKHiD.css"
+  }
+}

@@ -1,10 +1,10 @@
 import { execFile } from 'node:child_process'
-import { access, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
+import { access, mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
-import { parse } from 'yaml'
+import { parseDocument } from 'yaml'
 
 const exec = promisify(execFile)
 const repository = process.env.STUDIO_REPO || fileURLToPath(new URL('../../../', import.meta.url))
@@ -38,22 +38,25 @@ function articleFields(article) {
   if (![title, body, slug, category, date, description].every(v => typeof v === 'string') ||
       !Array.isArray(tags) || tags.some(t => typeof t !== 'string')) fail('文章字段格式有误。')
   if (!title.trim() || !body.trim()) fail('请填写文章标题和正文。')
-  const name = (slug.trim() || title.trim().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '')).normalize('NFC').toLowerCase()
-  if (!/^[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*$/u.test(name) || Buffer.byteLength(name) > 240 ||
-      ['index', 'page', 'tag', 'category'].includes(name)) fail('请填写可用的文章网址，只使用文字、数字和连字符，避开站点保留名称。')
+  const explicitSlug = slug.trim().normalize('NFC').toLowerCase()
+  const reserved = ['index', 'page', 'tag', 'category']
+  if (explicitSlug && (!/^[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*$/u.test(explicitSlug) ||
+      Buffer.byteLength(explicitSlug) > 240 || reserved.includes(explicitSlug))) fail('文章网址格式有误。')
+  const derived = title.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '')
+  const shortSlug = [...derived].slice(0, 56).join('').replace(/-$/, '')
+  const automaticSlug = reserved.includes(shortSlug) ? `post-${shortSlug}` : shortSlug || 'post'
   if (date && (!/^\d{4}-\d{2}-\d{2}$/.test(date) || new Date(date).toJSON()?.slice(0, 10) !== date)) fail('请填写有效的发布日期。')
-  const cleanTags = [...new Set(tags.map(tag => tag.trim()).filter(Boolean))]
-  const section = category.trim() || '折腾'
-  for (const term of [section, ...cleanTags]) {
-    // 这些字段也用作静态页面的目录名及旧站跳转。
-    if (!/[\p{L}\p{N}]/u.test(term) || /[\\/\x00-\x1f%#?"<>&]/u.test(term) || Buffer.byteLength(term) > 180)
-      fail('分类和标签需要包含文字或数字，请移除斜线、引号及网址特殊字符。')
-  }
+  const section = category.trim() && termName(category)
+  const cleanTags = [...new Map(tags.filter(tag => tag.trim()).map(tag => {
+    const name = termName(tag)
+    return [termKey(name), name]
+  })).values()]
   return {
-    slug: name, date,
+    slug: explicitSlug || automaticSlug, explicitSlug, date,
     markdown(day) {
       const tagLines = cleanTags.length ? '\n' + cleanTags.map(tag => '  - ' + JSON.stringify(tag)).join('\n') : ' []'
-      return `---\ntitle: ${JSON.stringify(title.trim())}\ndescription: ${JSON.stringify(description.trim())}\npubDate: ${day}\ncategory: ${JSON.stringify(section)}\ntags:${tagLines}\n---\n\n${body.trimEnd()}\n`
+      const categoryLine = section ? `category: ${JSON.stringify(section)}\n` : ''
+      return `---\ntitle: ${JSON.stringify(title.trim())}\ndescription: ${JSON.stringify(description.trim())}\npubDate: ${day}\n${categoryLine}tags:${tagLines}\n---\n\n${body.trimEnd()}\n`
     },
   }
 }
@@ -84,9 +87,85 @@ async function trackedPosts(git, ref) {
   })
 }
 
+const frontmatter = /^(?:\uFEFF)?---[ \t]*\r?\n([\s\S]*?)(?:^|\n)---[ \t]*(?:\r?\n|$)/
+
 function metadata(raw) {
-  const block = /^(?:\uFEFF)?---[ \t]*\r?\n([\s\S]*?)(?:^|\n)---[ \t]*(?:\r?\n|$)/.exec(raw)
-  return block ? (parse(block[1]) ?? {}) : {}
+  const block = frontmatter.exec(raw)
+  return block ? (parseDocument(block[1]).toJS() ?? {}) : {}
+}
+
+// 使用与博客路由相同的分类和标签键。
+function termKey(value) {
+  return value.trim().toLocaleLowerCase().replace(/[\\/]+/g, '-').replace(/\s+/g, '-')
+}
+
+function termName(value) {
+  const name = typeof value === 'string' ? value.trim() : ''
+  if (!/[\p{L}\p{N}]/u.test(name) || /[\\/\x00-\x1f%#?"<>&]/u.test(name) || Buffer.byteLength(name) > 180)
+    fail('名称须包含文字或数字，且不能含有斜线、引号或网址特殊字符。')
+  return name
+}
+
+function termSelection(data) {
+  const { kind, name } = data ?? {}
+  if (kind !== 'category' && kind !== 'tags') fail('请选择分类或标签。')
+  if (typeof name !== 'string' || !name.trim()) fail('请填写名称。')
+  return { kind, name: name.trim() }
+}
+
+function postTerms(post, kind) {
+  if (kind === 'category') return typeof post.category === 'string' && post.category.trim() ? [post.category] : []
+  return Array.isArray(post.tags) ? post.tags.filter(name => typeof name === 'string' && name.trim()) : []
+}
+
+async function termFile() {
+  return join(await repoGit(['rev-parse', '--path-format=absolute', '--git-common-dir']), 'studio-terms.json')
+}
+
+async function savedTerms() {
+  return JSON.parse(await existingText(await termFile()) ?? '{}')
+}
+
+async function writeTerms(terms) {
+  const file = await termFile()
+  const temporary = file + '.tmp'
+  await writeFile(temporary, JSON.stringify(terms), { mode: 0o600 })
+  await rename(temporary, file)
+}
+
+export async function listTerms(posts = undefined) {
+  posts ??= await listPosts()
+  const saved = await savedTerms()
+  return Object.fromEntries(['category', 'tags'].map(kind => {
+    const entries = new Map()
+    for (const post of posts) {
+      const used = new Map(postTerms(post, kind).map(name => [termKey(name), name]))
+      for (const [key, name] of used) {
+        const term = entries.get(key) ?? { name, count: 0 }
+        term.count += 1
+        entries.set(key, term)
+      }
+    }
+    for (const name of saved[kind] ?? []) {
+      const key = termKey(name)
+      if (!entries.has(key)) entries.set(key, { name, count: 0 })
+    }
+    return [kind, [...entries.values()].sort((a, b) => a.name.localeCompare(b.name, 'zh-CN'))]
+  }))
+}
+
+export async function createTerm(data) {
+  const { kind, name } = termSelection(data)
+  termName(name)
+  const terms = await listTerms()
+  const existing = terms[kind].find(term => termKey(term.name) === termKey(name))
+  if (existing) return { name: existing.name, terms }
+  const saved = await savedTerms()
+  saved[kind] = [...(saved[kind] ?? []), name]
+  await writeTerms(saved)
+  terms[kind].push({ name, count: 0 })
+  terms[kind].sort((a, b) => a.name.localeCompare(b.name, 'zh-CN'))
+  return { name, terms }
 }
 
 let cachedPosts
@@ -108,6 +187,8 @@ async function readPosts(ref) {
     const data = metadata(await repoGit(['show', post.blob]))
     post.title = typeof data.title === 'string' ? data.title : post.path.slice(postsDir.length)
     post.date = String(data.pubDate ?? '').slice(0, 10)
+    post.category = postTerms(data, 'category')[0] ?? ''
+    post.tags = postTerms(data, 'tags')
     post.draft = data.draft === true
   }
   return posts.filter(post => !post.draft).sort((a, b) => b.date.localeCompare(a.date) || a.title.localeCompare(b.title, 'zh-CN'))
@@ -128,7 +209,7 @@ async function withWorktree(update) {
   }
 }
 
-async function ship(dir, git, post, message, checkBuild) {
+async function ship(dir, git, posts, message, checkBuild) {
   const src = join(dir, 'astro-src')
   await run(src, bun, ['install', '--frozen-lockfile', '--ignore-scripts'], '安装构建依赖')
   await run(src, bun, ['run', 'build'], '博客构建')
@@ -138,7 +219,7 @@ async function ship(dir, git, post, message, checkBuild) {
   // 该年份最后一篇文章删除后，旧版日期跳转目录可能整体消失。
   const removed = await git(['diff', '--diff-filter=D', '--name-only', '-z'])
   const legacy = removed.split('\0').filter(path => /^\d{4}\/\d{2}\/\d{2}\/[^/]+\/index\.html$/.test(path))
-  await git(['--literal-pathspecs', 'add', '-A', '--', post, ...generated, ...legacy])
+  await git(['--literal-pathspecs', 'add', '-A', '--', ...posts, ...generated, ...legacy])
   await git(['-c', 'user.name=破忒头', '-c', 'user.email=1336472689@qq.com', 'commit', '-m', message])
   const commit = await git(['rev-parse', 'HEAD'])
   await run(dir, 'git', ['push', 'origin', 'HEAD:refs/heads/main'], '推送至 main')
@@ -146,25 +227,72 @@ async function ship(dir, git, post, message, checkBuild) {
 }
 
 export async function publish(article) {
-  const { slug, date, markdown } = articleFields(article)
+  const { slug, explicitSlug, date, markdown } = articleFields(article)
   return withWorktree(async (dir, git) => {
     const src = join(dir, 'astro-src')
-    const post = `${postsDir}${slug}.md`
-    const previous = await existingText(join(dir, post))
     const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Shanghai' }).format(new Date())
-    const day = date || previous?.match(/^pubDate: (\d{4}-\d{2}-\d{2})$/m)?.[1] || today
-    const content = markdown(day)
     const site = JSON.parse(await readFile(join(src, 'site.json'), 'utf8'))
-    const url = new URL(`${site.base.replace(/\/+$/, '')}/posts/${encodeURIComponent(slug)}/`, site.url).href
-    if (previous === content) return { url, commit: await git(['log', '-1', '--format=%H', '--', post]) }
-    if (previous !== undefined || await existingText(join(dir, post + 'x')) !== undefined)
-      fail('这个文章网址已有文章，请换一个网址后发布。', 409)
-    await writeFile(join(dir, post), content, { flag: 'wx' })
-    const commit = await ship(dir, git, post, `post: ${article.title.trim()}`, dist =>
-      access(join(dist, 'posts', slug, 'index.html')),
+    const urlFor = name => new URL(`${site.base.replace(/\/+$/, '')}/posts/${encodeURIComponent(name)}/`, site.url).href
+    await mkdir(join(dir, postsDir), { recursive: true })
+    const names = new Set((await readdir(join(dir, postsDir))).filter(file => /\.mdx?$/.test(file))
+      .map(file => file.replace(/\.mdx?$/, '').normalize('NFC').toLowerCase()))
+    const candidates = [slug]
+    if (!explicitSlug) candidates.push(...[...names].filter(name => name.startsWith(slug + '-') && /^\d+$/.test(name.slice(slug.length + 1))))
+    for (const name of candidates) {
+      if (!names.has(name)) continue
+      const post = `${postsDir}${name}.md`
+      const previous = await existingText(join(dir, post))
+      const day = date || previous?.match(/^pubDate: (\d{4}-\d{2}-\d{2})$/m)?.[1] || today
+      if (previous === markdown(day)) return { url: urlFor(name), commit: await git(['log', '-1', '--format=%H', '--', post]) }
+    }
+    if (explicitSlug && names.has(slug)) fail('这个文章网址已有文章，请换一个网址后发布。', 409)
+    let name = slug
+    for (let index = 2; names.has(name); index += 1) name = `${slug}-${index}`
+    const post = `${postsDir}${name}.md`
+    await writeFile(join(dir, post), markdown(date || today), { flag: 'wx' })
+    const commit = await ship(dir, git, [post], `post: ${article.title.trim()}`, dist =>
+      access(join(dist, 'posts', name, 'index.html')),
     )
-    return { url, commit }
+    return { url: urlFor(name), commit }
   })
+}
+
+export async function deleteTerm(data) {
+  const { kind, name } = termSelection(data)
+  if (!Number.isInteger(data.count) || data.count < 0) fail('请从列表中选择要删除的项目。')
+  const key = termKey(name)
+  const matches = value => typeof value === 'string' && termKey(value) === key
+
+  const commit = await withWorktree(async (dir, git) => {
+    const updated = []
+    for (const post of await trackedPosts(git, 'HEAD')) {
+      const file = join(dir, post.path)
+      const raw = await readFile(file, 'utf8')
+      const block = frontmatter.exec(raw)
+      if (!block) continue
+      const document = parseDocument(block[1])
+      const article = document.toJS()
+      if (!article || article.draft === true || !postTerms(article, kind).some(matches)) continue
+      if (kind === 'category') document.delete('category')
+      else for (let index = article.tags.length - 1; index >= 0; index -= 1) {
+        if (matches(article.tags[index])) document.deleteIn(['tags', index])
+      }
+      const yaml = document.toString({ lineWidth: 0 }).trimEnd()
+      updated.push({ file, path: post.path, markdown: `---\n${yaml}\n---\n${raw.slice(block[0].length)}` })
+    }
+    if (updated.length !== data.count) fail('使用这个项目的文章数量已变化，请确认最新列表后重试。', 409)
+    if (!updated.length) return null
+    for (const post of updated) await writeFile(post.file, post.markdown)
+    return ship(dir, git, updated.map(post => post.path), `post: 删除${kind === 'category' ? '分类' : '标签'} ${name}`)
+  })
+
+  const saved = await savedTerms()
+  const remaining = (saved[kind] ?? []).filter(item => !matches(item))
+  if (remaining.length !== (saved[kind] ?? []).length) {
+    saved[kind] = remaining
+    await writeTerms(saved)
+  }
+  return { commit, terms: await listTerms() }
 }
 
 export async function deletePost(selection) {
@@ -179,7 +307,7 @@ export async function deletePost(selection) {
     const data = metadata(raw)
     if (data.draft === true) fail('这篇文章目前是草稿，请刷新文章列表。', 409)
     await rm(join(dir, post.path))
-    const commit = await ship(dir, git, post.path, `post: 删除 ${data.title || post.path.slice(postsDir.length)}`)
+    const commit = await ship(dir, git, [post.path], `post: 删除 ${data.title || post.path.slice(postsDir.length)}`)
     return { commit }
   })
 }

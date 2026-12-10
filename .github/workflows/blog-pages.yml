@@ -6,6 +6,8 @@ on:
     paths:
       - "astro-src/**"
       - ".github/workflows/blog-pages.yml"
+  schedule:
+    - cron: "3-58/5 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -16,7 +18,33 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  studio:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      changed: ${{ steps.queue.outputs.changed }}
+      head: ${{ steps.queue.outputs.head }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+      - name: Process queued workbench changes
+        id: queue
+        working-directory: astro-src/tools/studio/cloud
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STUDIO_ACCESS_ID: ${{ secrets.STUDIO_ACCESS_ID }}
+          STUDIO_ACCESS_SECRET: ${{ secrets.STUDIO_ACCESS_SECRET }}
+          STUDIO_RUNNER_SECRET: ${{ secrets.STUDIO_RUNNER_SECRET }}
+        run: |
+          npm ci --ignore-scripts --no-audit
+          node run-jobs.mjs >> "$GITHUB_OUTPUT"
+
   build:
+    needs: studio
+    if: always() && (github.event_name != 'schedule' || needs.studio.outputs.changed == 'true')
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -25,6 +53,8 @@ jobs:
       source: ${{ steps.source.outputs.type }}
     steps:
       - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.studio.outputs.head || github.sha }}
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: "1.4.5"

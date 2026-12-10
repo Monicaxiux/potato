@@ -1,0 +1,295 @@
+import { Marked } from 'marked'
+import { parseDocument } from 'yaml'
+import { allowed } from './access.mjs'
+import { commitFiles, fail, postsDirectory, readHead, readSources, readTree } from './github.mjs'
+
+const markdown = new Marked({ gfm: true, renderer: { html: () => '' } })
+const blog = 'https://monicaxiux.github.io/potato/'
+const reserved = ['index', 'page', 'tag', 'category']
+const frontmatter = /^(?:\uFEFF)?---[ \t]*\r?\n([\s\S]*?)(?:^|\n)---[ \t]*(?:\r?\n|$)/
+const termKey = name => name.trim().toLocaleLowerCase().replace(/[\\/]+/g, '-').replace(/\s+/g, '-')
+let postsCache
+
+function requiredName(value) {
+  const name = typeof value === 'string' ? value.trim() : ''
+  if (!/[\p{L}\p{N}]/u.test(name) || /[\\/\x00-\x1f%#?"<>&]/u.test(name) || new TextEncoder().encode(name).byteLength > 180)
+    fail('名称须包含文字或数字，且不能含有斜线、引号或网址特殊字符。')
+  return name
+}
+
+function parsePost(file) {
+  const block = frontmatter.exec(file.raw)
+  const document = block ? parseDocument(block[1]) : undefined
+  const data = document?.toJS() ?? {}
+  return {
+    ...file, block, draft: data.draft === true,
+    title: typeof data.title === 'string' ? data.title : file.path.slice(postsDirectory.length),
+    date: String(data.pubDate ?? '').slice(0, 10),
+    category: typeof data.category === 'string' ? data.category.trim() : '',
+    tags: Array.isArray(data.tags) ? data.tags.filter(tag => typeof tag === 'string' && tag.trim()) : [],
+  }
+}
+
+async function currentPosts(token) {
+  const head = await readHead(token)
+  if (postsCache?.head !== head) {
+    const tree = await readTree(token, head)
+    const posts = (await readSources(token, tree)).map(parsePost)
+    postsCache = { ...tree, posts }
+  }
+  return postsCache
+}
+
+function publishedPosts(state) {
+  return state.posts.filter(post => !post.draft)
+    .map(({ path, sha, title, date, category, tags }) => ({ path, blob: sha, title, date, category, tags }))
+    .sort((a, b) => b.date.localeCompare(a.date) || a.title.localeCompare(b.title, 'zh-CN'))
+}
+
+function termsOf(post, kind) {
+  return kind === 'category' ? (post.category ? [post.category] : []) : post.tags
+}
+
+export async function snapshot(token) {
+  const state = await currentPosts(token)
+  return { posts: publishedPosts(state), head: state.head }
+}
+
+async function listTerms(env, posts) {
+  const saved = await env.DB.prepare('SELECT kind, term_key, name FROM studio_terms').all()
+  return Object.fromEntries(['category', 'tags'].map(kind => {
+    const entries = new Map()
+    for (const post of posts) {
+      for (const [key, name] of new Map(termsOf(post, kind).map(name => [termKey(name), name]))) {
+        const term = entries.get(key) ?? { name, count: 0 }
+        term.count += 1
+        entries.set(key, term)
+      }
+    }
+    for (const term of saved.results) {
+      if (term.kind === kind && !entries.has(term.term_key)) entries.set(term.term_key, { name: term.name, count: 0 })
+    }
+    return [kind, [...entries.values()].sort((a, b) => a.name.localeCompare(b.name, 'zh-CN'))]
+  }))
+}
+
+function articleInput(data) {
+  const { title, body, description = '', category = '', tags = [] } = data ?? {}
+  if (![title, body, description, category].every(value => typeof value === 'string') || !title.trim() || !body.trim() || !Array.isArray(tags))
+    fail('请填写文章标题与正文。')
+  const name = [...title.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '')]
+    .slice(0, 56).join('').replace(/-$/, '')
+  const categoryLine = category.trim() ? 'category: ' + JSON.stringify(requiredName(category)) + '\n' : ''
+  const keywords = [...new Map(tags.map(requiredName).map(tag => [termKey(tag), tag])).values()]
+  const tagsLine = keywords.length ? '\n' + keywords.map(tag => '  - ' + JSON.stringify(tag)).join('\n') : ' []'
+  return {
+    slug: reserved.includes(name) ? 'post-' + name : name || 'post',
+    markdown: date => `---\ntitle: ${JSON.stringify(title.trim())}\ndescription: ${JSON.stringify(description.trim())}\npubDate: ${date}\n${categoryLine}tags:${tagsLine}\n---\n\n${body.trimEnd()}\n`,
+    title: title.trim(),
+  }
+}
+
+async function publishArticle(data, token) {
+  const article = articleInput(data)
+  const state = await currentPosts(token)
+  const names = new Set(state.entries.map(entry => entry.path.slice(postsDirectory.length).replace(/\.mdx?$/, '').normalize('NFC').toLowerCase()))
+  const url = name => blog + 'posts/' + encodeURIComponent(name) + '/'
+  for (const post of state.posts) {
+    const name = post.path.slice(postsDirectory.length).replace(/\.md$/, '')
+    const base = article.slug
+    if (name !== base && !(name.startsWith(base + '-') && /^\d+$/.test(name.slice(base.length + 1)))) continue
+    if (post.date && post.raw === article.markdown(post.date)) return { url: url(name), commit: state.head }
+  }
+  let name = article.slug
+  for (let number = 2; names.has(name); number++) name = article.slug + '-' + number
+  const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Shanghai' }).format(new Date())
+  const commit = await commitFiles(token, state, [{
+    path: postsDirectory + name + '.md', mode: '100644', type: 'blob', content: article.markdown(today),
+  }], 'post: ' + article.title)
+  return { url: url(name), commit }
+}
+
+async function deleteArticle(data, token) {
+  const state = await currentPosts(token)
+  const item = state.posts.find(post => !post.draft && post.path === data?.path)
+  if (!item) return { commit: state.head }
+  if (item.sha !== data.blob) fail('文章内容已有更新，请刷新后重新确认。', 409)
+  const commit = await commitFiles(token, state, [{
+    path: item.path, mode: item.mode, type: 'blob', sha: null,
+  }], 'post: 删除 ' + item.title)
+  return { commit }
+}
+
+function selectedTerm(data) {
+  const { kind, name, count } = data ?? {}
+  if (!['category', 'tags'].includes(kind) || typeof name !== 'string' || !name.trim()) fail('请选择分类或标签。')
+  return { kind, name: name.trim(), count, key: termKey(name) }
+}
+
+async function removeTerm(data, token) {
+  const { kind, name, count, key } = selectedTerm(data)
+  const state = await currentPosts(token)
+  const matches = value => termKey(value) === key
+  const affected = state.posts.filter(post => !post.draft && termsOf(post, kind).some(matches))
+  if (!affected.length) return { commit: null }
+  if (affected.length !== count) fail('关联文章数量已变化，请刷新列表后重试。', 409)
+  const updates = affected.map(post => {
+    const document = parseDocument(post.block[1])
+    if (kind === 'category') document.delete('category')
+    else for (let index = post.tags.length - 1; index >= 0; index--) {
+      if (matches(post.tags[index])) document.deleteIn(['tags', index])
+    }
+    return { path: post.path, mode: post.mode, type: 'blob',
+      content: `---\n${document.toString({ lineWidth: 0 }).trimEnd()}\n---\n${post.raw.slice(post.block[0].length)}` }
+  })
+  return { commit: await commitFiles(token, state, updates, `post: 删除${kind === 'category' ? '分类' : '标签'} ${name}`) }
+}
+
+const mutations = {
+  'publish': publishArticle,
+  'delete': deleteArticle,
+  'delete-term': removeTerm,
+}
+
+export async function runMutation(action, data, token) {
+  if (!Object.hasOwn(mutations, action)) fail('未知操作。')
+  return mutations[action](data, token)
+}
+
+async function localPosts(env) {
+  const row = await env.DB.prepare("SELECT data FROM studio_snapshot WHERE id = 1").first()
+  if (!row) fail('文章列表正在初始化，请稍候刷新。', 503)
+  return JSON.parse(row.data)
+}
+
+async function createTerm(data, env, posts) {
+  const { kind, name, key } = selectedTerm(data)
+  const normalized = requiredName(name)
+  const terms = await listTerms(env, posts)
+  const existing = terms[kind].find(term => termKey(term.name) === key)
+  if (existing) return { name: existing.name, terms }
+  await env.DB.prepare('INSERT OR IGNORE INTO studio_terms (kind, term_key, name) VALUES (?, ?, ?)').bind(kind, key, normalized).run()
+  return { name: normalized, terms: await listTerms(env, posts) }
+}
+
+async function queue(action, data, env, posts) {
+  if (action === 'publish') articleInput(data)
+  if (action === 'delete') {
+    const post = posts.find(item => item.path === data?.path && item.blob === data.blob)
+    if (!post) fail('文章已更新或不存在，请刷新列表。', 409)
+  }
+  if (action === 'delete-term') {
+    const { kind, key, count } = selectedTerm(data)
+    const catalog = await listTerms(env, posts)
+    const found = catalog[kind].find(term => termKey(term.name) === key)
+    if (!found || found.count !== count) fail('分类或标签已更新，请刷新列表。', 409)
+    if (!count) {
+      await env.DB.prepare('DELETE FROM studio_terms WHERE kind = ? AND term_key = ?').bind(kind, key).run()
+      return { commit: null, terms: await listTerms(env, posts) }
+    }
+  }
+  const id = crypto.randomUUID()
+  const result = await env.DB.prepare("INSERT OR IGNORE INTO studio_jobs (id, action, payload) VALUES (?, ?, ?)")
+    .bind(id, action, JSON.stringify(data)).run()
+  if (!result.meta.changes) fail('前一项变更正在等待发布，请稍后再试。', 409)
+  return { queued: id }
+}
+
+async function jobResult(id, env) {
+  const job = await env.DB.prepare('SELECT status, action, result FROM studio_jobs WHERE id = ?').bind(id).first()
+  if (!job) fail('任务已不存在，请刷新页面。', 404)
+  if (job.status === 'pending') return { pending: true }
+  const result = JSON.parse(job.result)
+  if (job.status === 'failed') fail(result.error, 409)
+  if (job.action === 'delete-term') result.terms = await listTerms(env, await localPosts(env))
+  return result
+}
+
+async function readJSON(request) {
+  if (!request.headers.get('content-type')?.startsWith('application/json')) fail('请使用 JSON 提交。', 415)
+  const text = await request.text()
+  if (new TextEncoder().encode(text).byteLength > 2_097_152) fail('文章超过 2 MB。', 413)
+  try {
+    return JSON.parse(text)
+  } catch {
+    fail('请求格式错误。')
+  }
+}
+
+async function relay(request, env) {
+  if (!env.RUNNER_AUDIENCE || !env.RUNNER_SECRET ||
+      !await allowed(request, env, env.RUNNER_AUDIENCE, '') ||
+      request.headers.get('Authorization') !== 'Bearer ' + env.RUNNER_SECRET)
+    return new Response('Unauthorized', { status: 403 })
+
+  if (request.method === 'GET') {
+    const job = await env.DB.prepare("SELECT id, action, payload FROM studio_jobs WHERE status = 'pending'").first()
+    const state = await env.DB.prepare('SELECT head FROM studio_snapshot WHERE id = 1').first()
+    return Response.json({ job, head: state?.head })
+  }
+  if (request.method !== 'POST') return new Response(null, { status: 405 })
+  const { posts, head, id, status, result } = await readJSON(request)
+  if (!Array.isArray(posts) || !/^[a-f0-9]{40}$/.test(head) || !['done', 'failed'].includes(status)) fail('队列结果不完整。')
+  const writes = [env.DB.prepare('INSERT OR REPLACE INTO studio_snapshot (id, data, head) VALUES (1, ?, ?)').bind(JSON.stringify(posts), head)]
+  if (id) {
+    const job = await env.DB.prepare("SELECT action, payload FROM studio_jobs WHERE id = ? AND status = 'pending'").bind(id).first()
+    if (job?.action === 'delete-term' && status === 'done') {
+      const { kind, key } = selectedTerm(JSON.parse(job.payload))
+      writes.push(env.DB.prepare('DELETE FROM studio_terms WHERE kind = ? AND term_key = ?').bind(kind, key))
+    }
+    writes.push(env.DB.prepare("UPDATE studio_jobs SET result = ?, status = ? WHERE id = ? AND status = 'pending'")
+      .bind(JSON.stringify(result), status, id))
+  }
+  await env.DB.batch(writes)
+  return Response.json({ ok: true })
+}
+
+export default {
+  async fetch(request, env) {
+    const { pathname, origin } = new URL(request.url)
+    if (pathname === '/api/runner') {
+      try {
+        return await relay(request, env)
+      } catch (error) {
+        return Response.json({ error: '队列请求失败。' }, { status: error.status || 500 })
+      }
+    }
+    if (!env.ACCESS_EMAIL || !await allowed(request, env)) return new Response('需要通过 Cloudflare Access 登录。', { status: 403 })
+    const blogOrigin = new URL(blog).origin
+    const headers = {
+      'Cache-Control': 'private, no-store',
+      'Referrer-Policy': 'no-referrer',
+      'X-Content-Type-Options': 'nosniff',
+      'Content-Security-Policy': `default-src 'none'; script-src 'self'; style-src 'self' ${blogOrigin} 'unsafe-inline'; font-src 'self' ${blogOrigin} data:; img-src 'self' data: https:; connect-src 'self'; frame-src 'self' about:; frame-ancestors 'none'; form-action 'none'; base-uri 'none'`,
+    }
+    const json = (body, status = 200) => Response.json(body, { status, headers })
+    try {
+      if (!pathname.startsWith('/api/')) {
+        const asset = await env.ASSETS.fetch(request)
+        const secured = new Response(asset.body, asset)
+        for (const [name, value] of Object.entries(headers)) secured.headers.set(name, value)
+        return secured
+      }
+      if (pathname === '/api/posts' && request.method === 'GET') {
+        const posts = await localPosts(env)
+        return json({ posts, terms: await listTerms(env, posts) })
+      }
+      if (request.method === 'GET' && /^\/api\/jobs\/[a-f0-9-]{36}$/.test(pathname))
+        return json(await jobResult(pathname.split('/').at(-1), env))
+      if (request.method !== 'POST') return json({ error: '请求方式不支持。' }, 405)
+      if (request.headers.get('origin') !== origin) return json({ error: '请通过工作台提交。' }, 403)
+      const data = await readJSON(request)
+      if (pathname === '/api/preview') {
+        if (typeof data?.body !== 'string') fail('缺少正文。')
+        return json({ html: markdown.parse(data.body), stylesheet: env.BLOG_STYLESHEET })
+      }
+      if (pathname === '/api/create-term') return json(await createTerm(data, env, await localPosts(env)))
+      const action = pathname.slice('/api/'.length)
+      if (Object.hasOwn(mutations, action)) return json(await queue(action, data, env, await localPosts(env)))
+      return json({ error: '页面不存在。' }, 404)
+    } catch (error) {
+      if (!error.status) console.error(error.name)
+      return json({ error: error.status ? error.message : '操作失败，请稍后重试。' }, error.status || 500)
+    }
+  },
+}
