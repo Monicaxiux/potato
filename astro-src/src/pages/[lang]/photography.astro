@@ -315,22 +315,35 @@ const formatDate = (date: Date) => {
       openViewer(button)
     })
 
+    const onPhotoPage = () => !!document.querySelector('#photo-grid')
+    const clearPhotoSelection = () => {
+      if (!onPhotoPage()) return
+      window.getSelection()?.removeAllRanges()
+    }
+    // 关掉大图时，点按会落回页面并拉出一块选区：说明末尾的字还浮在上面，系统蓝框包住整栏。
+    const blockPageCopy = (event: Event) => {
+      if (!onPhotoPage()) return
+      event.preventDefault()
+      if (event.type === 'selectstart') clearPhotoSelection()
+    }
     document.addEventListener('close', (event) => {
       if (!(event.target instanceof HTMLDialogElement) || event.target.id !== 'photo-viewer') return
       const image = event.target.querySelector('img')
       if (image instanceof HTMLImageElement) image.removeAttribute('src')
+      for (const id of ['photo-viewer-title', 'photo-viewer-date', 'photo-viewer-description']) {
+        const node = event.target.querySelector(`#${id}`)
+        if (node) node.textContent = ''
+      }
+      clearPhotoSelection()
     }, true)
 
     // 客户端路由离开摄影页后网格没了，这些监听自动失效，其它页面仍可复制。
-    const onPhotoPage = () => !!document.querySelector('#photo-grid')
-    const blockPageCopy = (event: Event) => {
-      if (!onPhotoPage()) return
-      event.preventDefault()
-    }
     document.addEventListener('copy', blockPageCopy)
     document.addEventListener('cut', blockPageCopy)
     document.addEventListener('dragstart', blockPageCopy)
     document.addEventListener('contextmenu', blockPageCopy)
+    document.addEventListener('selectstart', blockPageCopy)
+    document.addEventListener('pointerup', clearPhotoSelection, true)
   }
 
   // 滚入动画：脚本可用时才隐藏，脚本挂了内容也照常显示。
